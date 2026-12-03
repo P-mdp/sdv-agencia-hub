@@ -135,6 +135,7 @@ if (!fs.existsSync(dataFile('parceiros')))     writeData('parceiros',     []);
 if (!fs.existsSync(dataFile('birthday_pins'))) writeData('birthday_pins', []);
 if (!fs.existsSync(dataFile('pedidos')))       writeData('pedidos',       []);
 if (!fs.existsSync(dataFile('player_db')))       writeData('player_db',       []);
+if (!fs.existsSync(dataFile('jogadores')))       writeData('jogadores',       []);
 if (!fs.existsSync(dataFile('brazil_clubs')))    writeData('brazil_clubs',    []);
 if (!fs.existsSync(dataFile('player-registry'))) writeData('player-registry', {});
 // ── Migrate club-db-leagues to seasons-based model (one-time) ─────────────────
@@ -430,6 +431,7 @@ app.get('/api/data', (req, res) => {
     pdpMonitor:    readData('pdp_monitor'),
     pdpRequests:   readData('pdp_requests'),
     outreaches:    readData('outreaches'),
+    jogadores:     readData('jogadores'),
   });
 });
 
@@ -455,6 +457,31 @@ app.put('/api/player-db/:id', express.json(), (req, res) => {
 
 app.delete('/api/player-db/:id', (req, res) => {
   writeData('player_db', readData('player_db').filter(e => e.id !== req.params.id));
+  res.json({ ok: true });
+});
+
+// ── Players (Jogadores) — the agency's own working list of players ──────────
+app.get('/api/jogadores', (req, res) => res.json(readData('jogadores')));
+
+app.post('/api/jogadores', express.json(), (req, res) => {
+  const list  = readData('jogadores');
+  const entry = { id: 'jog-' + Date.now(), dateAdded: today(), ...req.body };
+  list.push(entry);
+  writeData('jogadores', list);
+  res.status(201).json(entry);
+});
+
+app.put('/api/jogadores/:id', express.json(), (req, res) => {
+  const list = readData('jogadores');
+  const idx  = list.findIndex(e => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Not found' });
+  list[idx] = { ...list[idx], ...req.body, id: list[idx].id };
+  writeData('jogadores', list);
+  res.json(list[idx]);
+});
+
+app.delete('/api/jogadores/:id', (req, res) => {
+  writeData('jogadores', readData('jogadores').filter(e => e.id !== req.params.id));
   res.json({ ok: true });
 });
 
@@ -1351,6 +1378,7 @@ function parseTmProfile(html) {
 
   // Contract end
   const contract = get([
+    /(?:Contract expires?|Contrato até|Vertrag bis):?[\s\S]{0,300}?<span[^>]*>\s*([A-Za-z]{3,9} \d{1,2}, \d{4}|\d{2}[\/.]\d{2}[\/.]\d{4})\s*<\/span>/i,
     /Contract expires?:[\s\S]{0,300}?<span[^>]*>([A-Za-z]+ \d{4}|\d{2}\/\d{2}\/\d{4})<\/span>/i,
     /"contractExpiry":\s*"([^"]+)"/,
     /Contract until.*?([A-Za-z]+ \d{4})/i,
@@ -1374,7 +1402,32 @@ function parseTmProfile(html) {
     /"fullName"\s*:\s*"([^"]+)"/,
   ]);
 
-  return { name, fullName, position, club, dob, height, nationality, marketValue, contract, agent };
+  // League — data-header league link: <a class="data-header__league-link" ...><img ...> Série A </a>
+  const league = get([
+    /data-header__league-link[^>]*>(?:\s*<img[^>]*>)?\s*([^<]+?)\s*<\/a>/,
+    /class="[^"]*data-header__league[^"]*"[\s\S]{0,400}?<a[^>]*>(?:\s*<img[^>]*>)?\s*([^<]+?)\s*<\/a>/,
+  ]);
+
+  // Preferred foot — info table "Foot:" → right / left / both
+  const rawFoot = get([
+    /(?:Foot|Pé|Fuß|Pied):?\s*<\/span>\s*<span[^>]*>\s*([^<]+?)\s*<\/span>/i,
+  ]);
+  const footMap = { right:'Right', left:'Left', both:'Both', direito:'Right', esquerdo:'Left', ambos:'Both', rechts:'Right', links:'Left', 'beidfüßig':'Both' };
+  const foot = rawFoot ? (footMap[rawFoot.toLowerCase()] || rawFoot) : null;
+
+  // Normalise contract to DD/MM/YYYY when TM shows "Jun 30, 2027" or "30.06.2027"
+  let contractOut = contract;
+  if (contractOut) {
+    const months = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+    const mLong = contractOut.match(/^([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})$/);
+    if (mLong && months[mLong[1].slice(0,3)]) {
+      contractOut = `${mLong[2].padStart(2,'0')}/${String(months[mLong[1].slice(0,3)]).padStart(2,'0')}/${mLong[3]}`;
+    } else {
+      contractOut = contractOut.replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, '$1/$2/$3');
+    }
+  }
+
+  return { name, fullName, position, club, league, foot, dob, height, nationality, marketValue, contract: contractOut, agent };
 }
 
 // ── Transfer Center: TM Transfers page scraper ────────────────────────────────

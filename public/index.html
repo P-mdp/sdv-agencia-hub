@@ -816,7 +816,8 @@
     <button class="main-nav-btn" id="btn-view-home" onclick="switchMainView('home')">🏠 Central</button>
     <div class="main-nav-sep"></div>
     <div class="main-nav-section">Agency</div>
-<div class="main-nav-sep"></div>
+    <button class="main-nav-btn" id="btn-view-jogadores" onclick="switchMainView('jogadores')" data-i18n="nav.jogadores">👤 Players</button>
+    <div class="main-nav-sep"></div>
     <div class="main-nav-section">Scouting</div>
     <button class="main-nav-btn" id="btn-view-transfer-center" onclick="switchMainView('transfer-center')" data-i18n="nav.tc">🔄 Transfer Center</button>
     <button class="main-nav-btn" id="btn-view-player-db" onclick="switchMainView('player-db')" data-i18n="nav.playerdb">🗄 Player Database</button>
@@ -1916,25 +1917,69 @@
   <!-- Table -->
   <div style="padding:20px 32px;overflow-x:auto">
     <table id="pdb-table" style="width:100%;border-collapse:collapse;font-size:13px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.08)">
-      <thead>
-        <tr style="background:var(--navy);color:white">
-          <th style="text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Name</th>
-          <th style="text-align:left;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Full Name</th>
-          <th style="text-align:left;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Position</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Foot</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Height</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Date of Birth</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Age</th>
-          <th style="text-align:left;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Current Club</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">TM</th>
-          <th style="text-align:center;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px"></th>
-        </tr>
-      </thead>
+      <thead id="pdb-thead"></thead>
       <tbody id="pdb-tbody">
-        <tr><td colspan="10" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">No players yet. Add one above or import from Player DB.</td></tr>
+        <tr><td colspan="13" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">No players yet. Add one above or import from Player DB.</td></tr>
       </tbody>
     </table>
     <div id="pdb-count" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     PLAYERS (JOGADORES) VIEW — same columns/order as Player Database
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="jogadores-view" style="display:none">
+  <div class="toolbar" style="gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="search-box" style="flex:1;min-width:200px">
+      <input type="text" id="jog-search" placeholder="Search by name, position, club, league…" oninput="renderJogadores()" style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none">
+    </div>
+    <button class="btn btn-primary" onclick="openAddJogador()">+ Add Player</button>
+  </div>
+  <div style="padding:20px 32px;overflow-x:auto">
+    <table id="jog-table" style="width:100%;border-collapse:collapse;font-size:13px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.08)">
+      <thead id="jog-thead"></thead>
+      <tbody id="jog-tbody"></tbody>
+    </table>
+    <div id="jog-count" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- Players (Jogadores): Add / Edit modal -->
+<div class="modal-overlay" id="jog-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h2 id="jog-modal-title">Add Player</h2>
+      <button class="modal-close" onclick="closeModal('jog-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:600;color:#1D4ED8;white-space:nowrap">TM Auto-fill</span>
+        <input type="text" id="jog-tm-url" placeholder="https://www.transfermarkt.com/name/profil/spieler/…" style="flex:1;min-width:200px;padding:6px 10px;border:1px solid #93C5FD;border-radius:7px;font-size:12px;outline:none">
+        <button type="button" class="btn btn-sm" style="background:#1D4ED8;color:white" onclick="jogAutoFill()">Fill</button>
+        <span id="jog-fill-status" style="font-size:11px;color:var(--muted)"></span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Name *</label><input type="text" id="jog-name" placeholder="e.g. Vitinho"></div>
+        <div class="form-group"><label>Full Name</label><input type="text" id="jog-fullname" placeholder="Legal / full name"></div>
+        <div class="form-group full"><label>TM Profile Link</label><input type="text" id="jog-link" placeholder="https://www.transfermarkt.com/…"></div>
+        <div class="form-group"><label>Position</label><select id="jog-position"><option value="">— Selecionar posição —</option></select></div>
+        <div class="form-group"><label>Current Club</label><input type="text" id="jog-club" placeholder="Club name"></div>
+        <div class="form-group"><label>League</label><input type="text" id="jog-league" placeholder="e.g. Série A"></div>
+        <div class="form-group"><label>Foot</label>
+          <select id="jog-foot"><option value="">—</option><option value="Right">Right</option><option value="Left">Left</option><option value="Both">Both</option></select>
+        </div>
+        <div class="form-group"><label>Height</label><input type="text" id="jog-height" placeholder="e.g. 1,80 m"></div>
+        <div class="form-group"><label>Date of Birth</label><input type="date" id="jog-dob"></div>
+        <div class="form-group"><label>Contract (until)</label><input type="text" id="jog-contract" placeholder="e.g. 30/06/2027"></div>
+        <div class="form-group"><label>MV-TM</label><input type="text" id="jog-mv" placeholder="e.g. €1.50m"></div>
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-danger" id="jog-delete-btn" style="display:none;margin-right:auto" onclick="jogDelete()">Delete</button>
+      <button class="btn" style="background:#F1F5F9;color:#374151" onclick="closeModal('jog-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="jogSave()">Save</button>
+    </div>
   </div>
 </div>
 
@@ -2587,9 +2632,13 @@
         <span id="pdb-fill-status" style="font-size:11px;color:var(--muted)"></span>
       </div>
       <div class="form-grid">
-        <div class="form-group full">
+        <div class="form-group">
           <label>Name *</label>
-          <input type="text" id="pdb-name" placeholder="Full name">
+          <input type="text" id="pdb-name" placeholder="e.g. Vitinho">
+        </div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="pdb-fullname" placeholder="Legal / full name">
         </div>
         <div class="form-group">
           <label>Position</label>
@@ -2612,9 +2661,21 @@
           <label>Date of Birth</label>
           <input type="date" id="pdb-dob">
         </div>
-        <div class="form-group full">
+        <div class="form-group">
           <label>Current Club</label>
           <input type="text" id="pdb-club" placeholder="Club name">
+        </div>
+        <div class="form-group">
+          <label>League</label>
+          <input type="text" id="pdb-league" placeholder="e.g. Série A">
+        </div>
+        <div class="form-group">
+          <label>Contract (until)</label>
+          <input type="text" id="pdb-contract" placeholder="e.g. 30/06/2027">
+        </div>
+        <div class="form-group">
+          <label>MV-TM</label>
+          <input type="text" id="pdb-mv" placeholder="e.g. €1.50m">
         </div>
         <div class="form-group full">
           <label>TM Profile Link</label>
@@ -2954,7 +3015,7 @@ const LANG = { current: localStorage.getItem('pdp-lang') || 'en' };
 const TRANSLATIONS = {
   en: {
     // Navigation
-    'nav.france':'France Map (removed)','nav.brazil':'Brazil Map','nav.pedidos':'Requests','nav.tc':'Transfer Center','nav.match':'Match Tracker','nav.playerdb':'Player Database',
+    'nav.france':'France Map (removed)','nav.brazil':'Brazil Map','nav.pedidos':'Requests','nav.tc':'Transfer Center','nav.match':'Match Tracker','nav.playerdb':'Player Database','nav.jogadores':'👤 Players',
     'bz.col.player':'Player','bz.col.pos':'Pos.','bz.col.age':'Age','bz.col.height':'Height','bz.col.foot':'Foot','bz.col.contract':'Contract','bz.col.apps':'Apps','bz.col.mins':'Mins','bz.col.goals':'Goals','bz.col.mv':'MV',
     // Home
     'home.sub':'Football Player Management Platform',
@@ -3063,7 +3124,7 @@ const TRANSLATIONS = {
     'contact.save':'Save Contact','contact.name.required':'Please enter a name.',
   },
   pt: {
-    'nav.france':'Mapa França (removido)','nav.brazil':'Mapa Brasil','nav.pedidos':'Pedidos','nav.tc':'Analise de Transferencias','nav.match':'Jogos/Calendário','nav.playerdb':'Database Jogadores',
+    'nav.france':'Mapa França (removido)','nav.brazil':'Mapa Brasil','nav.pedidos':'Pedidos','nav.tc':'Analise de Transferencias','nav.match':'Jogos/Calendário','nav.playerdb':'Database Jogadores','nav.jogadores':'👤 Jogadores',
     'bz.col.player':'Jogador','bz.col.pos':'Pos.','bz.col.age':'Idade','bz.col.height':'Altura','bz.col.foot':'Pé','bz.col.contract':'Contrato','bz.col.apps':'Jogos','bz.col.mins':'Mins','bz.col.goals':'Goals','bz.col.mv':'MV',
     'home.sub':'Plataforma de Gestão de Jogadores',
     
@@ -3195,6 +3256,8 @@ function setLanguage(lang) {
   _applyTranslations();
   // Re-render dynamic content
   if (currentMainView === 'pedidos') renderPedidos();
+  if (currentMainView === 'jogadores') renderJogadores();
+  if (currentMainView === 'player-db') renderPlayerDb();
   // Rebuild open char-pickers in current language
   const openPicker = document.getElementById('char-picker');
   if (openPicker && openPicker.children.length) buildCharPicker();
@@ -3243,6 +3306,7 @@ let players = [], assinados = [], destinos = [], contacts = [], parceiros = [], 
 let agencies = [], ligueClubs = [], brazilClubs = [], pedidos = [], playerDb = [], conversations = [];
 let pdpEvents = [], pdpMonitor = [], pdpRequests = [], outreaches = [];
 let _pdbEditingId = null;
+let jogadores = [];
 let activeClubFilter       = 'all';
 let activeBrazilClubFilter = 'all';
 let editingAgencyId        = null;
@@ -3283,6 +3347,7 @@ async function loadData() {
   brazilClubs  = data.brazilClubs  || [];
   pedidos      = data.pedidos      || [];
   playerDb     = data.playerDb     || [];
+  jogadores    = data.jogadores    || [];
   conversations = data.conversations || [];
   pdpEvents    = data.pdpEvents    || [];
   pdpMonitor   = data.pdpMonitor   || [];
@@ -5927,47 +5992,215 @@ function bzExportExcel() {
   XLSX.writeFile(wb, 'PDP_BrazilSquadAnalysis.xlsx');
 }
 
-function renderPlayerDb() {
-  const search = (document.getElementById('pdb-search')?.value || '').toLowerCase();
-  const list   = playerDb.filter(e => {
-    if (!search) return true;
-    return [e.name, e.position, e.club, e.foot].join(' ').toLowerCase().includes(search);
-  });
-  const tbody = document.getElementById('pdb-tbody');
-  if (!tbody) return;
+// ══════════════════════════════════════════════════════════════════════════════
+// SHARED PLAYER TABLE — used by Players (Jogadores) AND Player Database.
+// Change the columns here and both tables change together. (Squad Analyses has its own table.)
+// ══════════════════════════════════════════════════════════════════════════════
+const PLAYER_TABLE_COLS = [
+  { key:'name',     en:'Name',          pt:'Nome',          align:'left'   },
+  { key:'fullName', en:'Full Name',     pt:'Nome Completo', align:'left'   },
+  { key:'tm',       en:'TM',            pt:'TM',            align:'center' },
+  { key:'position', en:'Position',      pt:'Posição',       align:'left'   },
+  { key:'club',     en:'Current Club',  pt:'Clube Atual',   align:'left'   },
+  { key:'league',   en:'League',        pt:'Liga',          align:'left'   },
+  { key:'foot',     en:'Foot',          pt:'Pé',            align:'center' },
+  { key:'height',   en:'Height',        pt:'Altura',        align:'center' },
+  { key:'age',      en:'Age',           pt:'Idade',         align:'center' },
+  { key:'dob',      en:'Date of Birth', pt:'Data Nasc.',    align:'center' },
+  { key:'contract', en:'Contract',      pt:'Contrato',      align:'center' },
+  { key:'mv',       en:'MV-TM',         pt:'MV-TM',         align:'center' },
+];
+const PT_POS_LABEL  = {'Goalkeeper':'Goleiro','Centre Back':'Zagueiro','Right Back':'Lateral Direito','Left Back':'Lateral Esquerdo','Defensive Midfield':'Volante','Midfielder':'Meia','Left Winger':'Ponta Esquerda','Right Winger':'Ponta Direita','Centre-Forward':'Centroavante'};
+const PT_FOOT_LABEL = { 'Right':'Direito', 'Left':'Esquerdo', 'Both':'Ambos' };
 
+// Accepts "YYYY-MM-DD", "DD/MM/YYYY" or "DD.MM.YYYY" → "YYYY-MM-DD" (or '' if unknown)
+function ptDobToIso(s) {
+  if (!s) return '';
+  s = String(s).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+}
+function ptFmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function playerTableHeadHtml() {
+  const pt = LANG.current === 'pt';
+  return `<tr style="background:var(--navy);color:white">` +
+    PLAYER_TABLE_COLS.map(c =>
+      `<th style="text-align:${c.align};padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap">${pt ? c.pt : c.en}</th>`
+    ).join('') +
+    `<th style="padding:10px 10px"></th></tr>`;
+}
+
+function playerTableRowHtml(e, i, editFnName) {
+  const pt    = LANG.current === 'pt';
+  const rowBg = i % 2 === 0 ? '#fff' : '#F8FAFC';
+  const posEN = normalizePosStandard(e.position || '', e.foot || '');
+  const pos   = (pt ? PT_POS_LABEL[posEN] : posEN) || posEN || e.position || '—';
+  const foot  = e.foot ? (pt ? (PT_FOOT_LABEL[e.foot] || e.foot) : e.foot) : '—';
+  const iso   = ptDobToIso(e.dob);
+  const tm    = e.tmLink
+    ? `<a href="${escHtml(e.tmLink)}" target="_blank" title="${escHtml(e.tmLink)}" style="color:var(--navy);font-weight:700;text-decoration:none;font-size:13px">TM</a>`
+    : '<span style="color:var(--muted)">—</span>';
+  const cell = {
+    name:     `<span style="font-weight:600">${escHtml(e.name || '—')}</span>`,
+    fullName: `<span style="color:var(--muted);font-style:${e.fullName ? 'normal' : 'italic'}">${escHtml(e.fullName || '—')}</span>`,
+    tm,
+    position: escHtml(pos),
+    club:     escHtml(e.club || '—'),
+    league:   escHtml(e.league || '—'),
+    foot:     escHtml(foot),
+    height:   escHtml(e.height || '—'),
+    age:      iso ? calcAge(iso) : '—',
+    dob:      iso ? ptFmtDate(iso) : escHtml(e.dob || '—'),
+    contract: escHtml(e.contract || '—'),
+    mv:       escHtml(e.marketValue || '—'),
+  };
+  return `<tr style="background:${rowBg};border-bottom:1px solid var(--border)">` +
+    PLAYER_TABLE_COLS.map(c =>
+      `<td style="padding:9px 10px;text-align:${c.align};${c.key === 'name' ? '' : 'color:var(--muted);'}white-space:${c.key === 'fullName' ? 'normal' : 'nowrap'}">${cell[c.key]}</td>`
+    ).join('') +
+    `<td style="padding:9px 10px;text-align:center;white-space:nowrap">
+      <button class="btn btn-sm" style="padding:3px 8px;font-size:11px;background:#EFF6FF;color:var(--navy)" onclick="${editFnName}('${e.id}')" title="Edit">✏️</button>
+    </td></tr>`;
+}
+
+function renderPlayerTable({ source, searchId, theadId, tbodyId, countId, editFnName, emptyMsg }) {
+  const search = (document.getElementById(searchId)?.value || '').toLowerCase();
+  const list = source.filter(e => !search ||
+    [e.name, e.fullName, e.position, e.club, e.league, e.foot].join(' ').toLowerCase().includes(search));
+  const thead = document.getElementById(theadId);
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  if (thead) thead.innerHTML = playerTableHeadHtml();
+  const colspan = PLAYER_TABLE_COLS.length + 1;
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="10" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">${search ? 'No players match your search.' : 'No players yet. Add one above or import from Player DB.'}</td></tr>`;
-    document.getElementById('pdb-count').textContent = '';
+    tbody.innerHTML = `<tr><td colspan="${colspan}" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">${search ? 'No players match your search.' : emptyMsg}</td></tr>`;
+    document.getElementById(countId).textContent = '';
     return;
   }
+  tbody.innerHTML = list.map((e, i) => playerTableRowHtml(e, i, editFnName)).join('');
+  document.getElementById(countId).textContent = `${list.length} player${list.length !== 1 ? 's' : ''}`;
+}
 
-  tbody.innerHTML = list.map((e, i) => {
-    const rowBg = i % 2 === 0 ? '#fff' : '#F8FAFC';
-    const tmBtn = e.tmLink
-      ? `<a href="${escHtml(e.tmLink)}" target="_blank" title="${escHtml(e.tmLink)}" style="color:var(--navy);font-weight:700;text-decoration:none;font-size:13px">TM</a>`
-      : '<span style="color:var(--muted)">—</span>';
-    // Use normalizePosStandard → PT canonical for display
-    const posEN = normalizePosStandard(e.position||'', e.foot||'');
-    const POS_PT_DB = {'Goalkeeper':'Goleiro','Centre Back':'Zagueiro','Right Back':'Lateral Direito','Left Back':'Lateral Esquerdo','Defensive Midfield':'Volante','Midfielder':'Meia','Left Winger':'Ponta Esquerda','Right Winger':'Ponta Direita','Centre-Forward':'Centroavante'};
-    const posDisp = POS_PT_DB[posEN] || posEN || e.position || '—';
-    return `<tr style="background:${rowBg};border-bottom:1px solid var(--border)">
-      <td style="padding:9px 14px;font-weight:600">${escHtml(e.name||'—')}</td>
-      <td style="padding:9px 10px;color:var(--muted);font-style:${e.fullName?'normal':'italic'}">${escHtml(e.fullName||'—')}</td>
-      <td style="padding:9px 10px;color:var(--muted)">${escHtml(posDisp)}</td>
-      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${escHtml(e.foot||'—')}</td>
-      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${escHtml(e.height||'—')}</td>
-      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${escHtml(e.dob||'—')}</td>
-      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${calcAge(e.dob)}</td>
-      <td style="padding:9px 10px;color:var(--muted)">${escHtml(e.club||'—')}</td>
-      <td style="padding:9px 10px;text-align:center">${tmBtn}</td>
-      <td style="padding:9px 10px;text-align:center;white-space:nowrap">
-        <button class="btn btn-sm" style="padding:3px 8px;font-size:11px;background:#EFF6FF;color:var(--navy)" onclick="openEditInDb('${e.id}')"></button>
-      </td>
-    </tr>`;
-  }).join('');
+function renderPlayerDb() {
+  renderPlayerTable({ source: playerDb, searchId: 'pdb-search', theadId: 'pdb-thead', tbodyId: 'pdb-tbody',
+    countId: 'pdb-count', editFnName: 'openEditInDb', emptyMsg: 'No players yet. Add one above or import from Player DB.' });
+}
 
-  document.getElementById('pdb-count').textContent = `${list.length} player${list.length !== 1 ? 's' : ''}`;
+// ══════════════════════════════════════════════════════════════════════════════
+// PLAYERS (JOGADORES)
+// ══════════════════════════════════════════════════════════════════════════════
+let _jogEditingId = null;
+const JOG_FIELDS = ['jog-name','jog-fullname','jog-link','jog-position','jog-club','jog-league','jog-foot','jog-height','jog-dob','jog-contract','jog-mv','jog-tm-url'];
+
+function renderJogadores() {
+  renderPlayerTable({ source: jogadores, searchId: 'jog-search', theadId: 'jog-thead', tbodyId: 'jog-tbody',
+    countId: 'jog-count', editFnName: 'openEditJogador', emptyMsg: 'No players yet. Click "+ Add Player" to add one.' });
+}
+
+function openAddJogador() {
+  _jogEditingId = null;
+  document.getElementById('jog-modal-title').textContent = LANG.current === 'pt' ? 'Adicionar Jogador' : 'Add Player';
+  document.getElementById('jog-delete-btn').style.display = 'none';
+  populatePositionSelect('jog-position');
+  JOG_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('jog-fill-status').textContent = '';
+  openModal('jog-modal');
+}
+
+function openEditJogador(id) {
+  const e = jogadores.find(x => x.id === id);
+  if (!e) return;
+  _jogEditingId = id;
+  document.getElementById('jog-modal-title').textContent = (LANG.current === 'pt' ? 'Editar — ' : 'Edit — ') + (e.name || '');
+  document.getElementById('jog-delete-btn').style.display = '';
+  populatePositionSelect('jog-position');
+  const set = (fid, v) => { const el = document.getElementById(fid); if (el) el.value = v || ''; };
+  set('jog-name', e.name);         set('jog-fullname', e.fullName);
+  set('jog-link', e.tmLink);       set('jog-position', normalizePosition(e.position || ''));
+  set('jog-club', e.club);         set('jog-league', e.league);
+  set('jog-foot', e.foot);         set('jog-height', e.height);
+  set('jog-dob', ptDobToIso(e.dob));
+  set('jog-contract', e.contract); set('jog-mv', e.marketValue);
+  set('jog-tm-url', '');
+  document.getElementById('jog-fill-status').textContent = '';
+  openModal('jog-modal');
+}
+
+async function jogAutoFill() {
+  const url    = document.getElementById('jog-tm-url').value.trim();
+  const status = document.getElementById('jog-fill-status');
+  if (!url) { status.textContent = 'Please enter a TM link.'; return; }
+  status.textContent = 'Loading…';
+  try {
+    const data = await api.post('/api/fetch-tm-profile', { url });
+    let filled = 0;
+    const setF = (id, val) => { if (val) { const el = document.getElementById(id); if (el) { el.value = val; filled++; } } };
+    setF('jog-name',     data.name);
+    setF('jog-fullname', data.fullName);
+    setF('jog-link',     url);
+    if (data.position) { const el = document.getElementById('jog-position'); if (el) { el.value = normalizePosition(data.position); filled++; } }
+    setF('jog-club',     data.club);
+    setF('jog-league',   data.league);
+    if (data.foot && ['Right','Left','Both'].includes(data.foot)) setF('jog-foot', data.foot);
+    setF('jog-height',   data.height);
+    setF('jog-dob',      ptDobToIso(data.dob));
+    setF('jog-contract', data.contract);
+    setF('jog-mv',       data.marketValue);
+    status.textContent = filled > 0 ? `✅ ${filled} fields filled` : '⚠️ No data found';
+  } catch (err) {
+    status.textContent = '❌ ' + err.message;
+  }
+}
+
+async function jogSave() {
+  const name = document.getElementById('jog-name').value.trim();
+  if (!name) { alert('Please enter the player name.'); return; }
+  const val = id => document.getElementById(id).value.trim();
+  const tmLink = val('jog-link');
+  const tmIdMatch = tmLink.match(/\/spieler\/(\d+)/);
+  const payload = {
+    name,
+    fullName:    val('jog-fullname'),
+    tmLink,
+    tmId:        tmIdMatch ? tmIdMatch[1] : null,
+    position:    val('jog-position'),
+    club:        val('jog-club'),
+    league:      val('jog-league'),
+    foot:        document.getElementById('jog-foot').value,
+    height:      val('jog-height'),
+    dob:         document.getElementById('jog-dob').value || null,
+    contract:    val('jog-contract'),
+    marketValue: val('jog-mv'),
+  };
+  try {
+    if (_jogEditingId) await api.put('/api/jogadores/' + _jogEditingId, payload);
+    else               await api.post('/api/jogadores', payload);
+    jogadores = await api.get('/api/jogadores');
+    closeModal('jog-modal');
+    renderJogadores();
+  } catch (err) {
+    alert('Error saving: ' + err.message);
+  }
+}
+
+async function jogDelete() {
+  if (!_jogEditingId) return;
+  const e = jogadores.find(x => x.id === _jogEditingId);
+  if (!e || !confirm(`Remove ${e.name} from Players?`)) return;
+  try {
+    await api.delete('/api/jogadores/' + _jogEditingId);
+    jogadores = await api.get('/api/jogadores');
+    closeModal('jog-modal');
+    renderJogadores();
+  } catch (err) {
+    alert('Error: ' + err.message);
+  }
 }
 
 function openAddToDb() {
@@ -5975,7 +6208,7 @@ function openAddToDb() {
   document.getElementById('pdb-modal-title').textContent = 'Add to Player Database';
   document.getElementById('pdb-delete-btn').style.display = 'none';
   populatePositionSelect('pdb-position');
-  ['pdb-name','pdb-position','pdb-height','pdb-club','pdb-tm-url','pdb-link','pdb-notes'].forEach(id => {
+  ['pdb-name','pdb-fullname','pdb-position','pdb-height','pdb-club','pdb-league','pdb-contract','pdb-mv','pdb-tm-url','pdb-link','pdb-notes'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   document.getElementById('pdb-foot').value = '';
@@ -5995,8 +6228,12 @@ function openEditInDb(id) {
   document.getElementById('pdb-position').value = normalizePosition(e.position || '');
   document.getElementById('pdb-foot').value     = e.foot     || '';
   document.getElementById('pdb-height').value   = e.height   || '';
-  document.getElementById('pdb-dob').value      = e.dob      || '';
+  document.getElementById('pdb-dob').value      = ptDobToIso(e.dob);
   document.getElementById('pdb-club').value     = e.club     || '';
+  document.getElementById('pdb-fullname').value = e.fullName || '';
+  document.getElementById('pdb-league').value   = e.league   || '';
+  document.getElementById('pdb-contract').value = e.contract || '';
+  document.getElementById('pdb-mv').value       = e.marketValue || '';
   document.getElementById('pdb-link').value     = e.tmLink   || '';
   document.getElementById('pdb-notes').value    = e.notes    || '';
   document.getElementById('pdb-tm-url').value   = '';
@@ -6018,8 +6255,12 @@ async function pdbAutoFill() {
     setF('pdb-height',   data.height);
     setF('pdb-club',     data.club);
     setF('pdb-link',     url);
-    if (data.dob) { document.getElementById('pdb-dob').value = data.dob; filled++; }
-    // Foot is not returned by current TM parser — skip
+    setF('pdb-fullname', data.fullName);
+    setF('pdb-league',   data.league);
+    setF('pdb-contract', data.contract);
+    setF('pdb-mv',       data.marketValue);
+    if (data.foot && ['Right','Left','Both'].includes(data.foot)) setF('pdb-foot', data.foot);
+    setF('pdb-dob',      ptDobToIso(data.dob));
     status.textContent = filled > 0 ? `✅ ${filled} fields filled` : '⚠️ No data found';
   } catch (err) {
     status.textContent = '❌ ' + err.message;
@@ -6039,6 +6280,10 @@ async function pdbSave() {
     height:   document.getElementById('pdb-height').value.trim(),
     dob:      document.getElementById('pdb-dob').value || null,
     club:     document.getElementById('pdb-club').value.trim(),
+    fullName:    document.getElementById('pdb-fullname').value.trim(),
+    league:      document.getElementById('pdb-league').value.trim(),
+    contract:    document.getElementById('pdb-contract').value.trim(),
+    marketValue: document.getElementById('pdb-mv').value.trim(),
     tmLink,
     tmId:     tmIdMatch ? tmIdMatch[1] : null,
     notes:    document.getElementById('pdb-notes').value.trim(),
@@ -6801,6 +7046,7 @@ function switchMainView(view) {
   const paEl     = document.getElementById('assessment-view');
   const cdbEl    = document.getElementById('club-db-view');
   const sqanEl   = document.getElementById('squad-analyses-view');
+  const jogEl    = document.getElementById('jogadores-view');
   // 'pedidos' now lives inside Transfer Center as the Requests tab
   const effectiveView = view === 'pedidos' ? 'transfer-center' : view;
   homeEl.style.display    = effectiveView === 'home'             ? 'flex' : 'none';
@@ -6811,6 +7057,7 @@ function switchMainView(view) {
   paEl.style.display      = effectiveView === 'assessment'       ? '' : 'none';
   cdbEl.style.display     = effectiveView === 'club-db'          ? '' : 'none';
   sqanEl.style.display    = effectiveView === 'squad-analyses'   ? '' : 'none';
+  jogEl.style.display     = effectiveView === 'jogadores'        ? '' : 'none';
   document.getElementById('btn-view-home').classList.toggle('active',             effectiveView === 'home');
   document.getElementById('btn-view-brazil').classList.toggle('active',           effectiveView === 'brazil');
   document.getElementById('btn-view-transfer-center').classList.toggle('active',  effectiveView === 'transfer-center');
@@ -6819,6 +7066,7 @@ function switchMainView(view) {
   document.getElementById('btn-view-assessment').classList.toggle('active',       effectiveView === 'assessment');
   document.getElementById('btn-view-club-db').classList.toggle('active',          effectiveView === 'club-db');
   document.getElementById('btn-view-squad-analyses').classList.toggle('active',   effectiveView === 'squad-analyses');
+  document.getElementById('btn-view-jogadores').classList.toggle('active',        effectiveView === 'jogadores');
   // If navigating to pedidos, open TC with the Requests tab active
   if (view === 'pedidos') {
     switchTcTab('requests');
@@ -6829,6 +7077,7 @@ function switchMainView(view) {
   if (view === 'squad-analyses')  { sqanInit(); }
   if (view === 'pedidos')   { renderPedidos(); }
   if (view === 'player-db') { renderPlayerDb(); }
+  if (view === 'jogadores') { renderJogadores(); }
   history.replaceState(null,'', view === 'pedidos' ? '?view=pedidos' : '/');
 }
 
