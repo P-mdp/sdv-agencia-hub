@@ -9104,7 +9104,6 @@ function addNewPlayerForPedido() {
 
 // Check URL for partner view (?view=france)
 const _urlView = new URLSearchParams(window.location.search).get('view');
-}
 
 init().then(() => {
     if (_urlView === 'pedidos') switchMainView('pedidos');
