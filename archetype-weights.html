@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDP Agency — Archetype Weights</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F8F9FA; color: #1A202C; display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  #sidebar { width: 240px; min-width: 240px; background: #1E293B; color: #CBD5E1; display: flex; flex-direction: column; overflow-y: auto; }
+  #sidebar-header { padding: 20px 16px 12px; border-bottom: 1px solid #334155; }
+  #sidebar-header h1 { font-size: 13px; font-weight: 700; color: #F1F5F9; letter-spacing: .5px; text-transform: uppercase; }
+  #sidebar-header p { font-size: 11px; color: #64748B; margin-top: 4px; }
+  .pos-group { border-bottom: 1px solid #334155; }
+  .pos-header { padding: 10px 16px; font-size: 12px; font-weight: 600; color: #94A3B8; text-transform: uppercase; letter-spacing: .5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .pos-header:hover { color: #E2E8F0; }
+  .subtype-btn { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 8px 24px; font-size: 12px; color: #94A3B8; cursor: pointer; transition: all .15s; border: none; background: none; width: 100%; text-align: left; line-height: 1.3; }
+  .subtype-btn:hover { background: #334155; color: #E2E8F0; }
+  .subtype-btn.active { background: #3B82F6; color: #fff; font-weight: 600; }
+  .done-dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0; margin-left: 6px; }
+  .pending-dot { width: 7px; height: 7px; border-radius: 50%; background: #475569; flex-shrink: 0; margin-left: 6px; }
+
+  /* MAIN */
+  #main { flex: 1; overflow-y: auto; padding: 32px 40px; }
+  #welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; color: #64748B; }
+  #welcome h2 { font-size: 22px; color: #1A202C; margin-bottom: 8px; }
+  #welcome p { font-size: 14px; max-width: 400px; line-height: 1.6; }
+
+  #editor { display: none; }
+  .editor-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .editor-subtitle { font-size: 13px; color: #64748B; margin-bottom: 28px; }
+
+  /* CATEGORY WEIGHTS */
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #64748B; margin-bottom: 12px; }
+  .cat-weight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 32px; }
+  .cat-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px 16px; }
+  .cat-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cat-name { font-size: 13px; font-weight: 600; }
+  .cat-pct-display { font-size: 18px; font-weight: 700; }
+  .cat-bar-bg { height: 6px; background: #E2E8F0; border-radius: 3px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 3px; transition: width .2s; }
+  .cat-input-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .cat-input-row input[type=range] { flex: 1; accent-color: var(--cat-color); }
+  .cat-locked { font-size: 11px; color: #94A3B8; font-style: italic; }
+  .cat-total-warn { font-size: 12px; color: #EF4444; margin-top: -20px; margin-bottom: 20px; display: none; }
+  .cat-total-ok { font-size: 12px; color: #22C55E; margin-top: -20px; margin-bottom: 20px; }
+
+  /* ATTR WEIGHTS */
+  .attr-section { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 18px 20px; margin-bottom: 20px; }
+  .attr-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #F1F5F9; }
+  .attr-section-name { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .attr-section-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .attr-total { font-size: 12px; }
+  .attr-total.ok { color: #22C55E; }
+  .attr-total.warn { color: #EF4444; }
+  .attr-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #F8F9FA; }
+  .attr-row:last-child { border-bottom: none; }
+  .attr-name { font-size: 12px; flex: 1; color: #374151; line-height: 1.3; }
+  .attr-bar-wrap { width: 80px; }
+  .attr-bar-bg { height: 4px; background: #E2E8F0; border-radius: 2px; overflow: hidden; }
+  .attr-bar-fill { height: 100%; border-radius: 2px; transition: width .2s; }
+  .attr-pct-input { width: 56px; text-align: center; border: 1px solid #E2E8F0; border-radius: 6px; padding: 4px 6px; font-size: 13px; font-weight: 600; }
+  .attr-pct-input:focus { outline: none; border-color: #3B82F6; }
+  .attr-distrib-btn { font-size: 11px; color: #3B82F6; cursor: pointer; background: none; border: none; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .attr-distrib-btn:hover { background: #EFF6FF; }
+
+  /* SAVE ROW */
+  .save-row { display: flex; gap: 12px; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2E8F0; }
+  .btn-save { background: #3B82F6; color: #fff; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-save:hover { background: #2563EB; }
+  .btn-equal { background: #F1F5F9; color: #374151; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 18px; font-size: 13px; cursor: pointer; }
+  .btn-equal:hover { background: #E2E8F0; }
+  .save-status { font-size: 13px; color: #22C55E; }
+
+  /* EXPORT */
+  #export-section { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-top: 12px; display: none; }
+  #export-section h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  #export-code { width: 100%; height: 300px; font-family: 'Courier New', monospace; font-size: 11px; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px; resize: vertical; background: #F8F9FA; color: #1A202C; }
+  .btn-copy { background: #1E293B; color: #fff; border: none; border-radius: 8px; padding: 8px 20px; font-size: 13px; cursor: pointer; margin-top: 10px; }
+  .btn-copy:hover { background: #0F172A; }
+  .progress-bar { background: #E2E8F0; border-radius: 4px; height: 6px; margin-top: 8px; overflow: hidden; }
+  .progress-fill { background: #22C55E; height: 100%; border-radius: 4px; transition: width .3s; }
+  .progress-label { font-size: 11px; color: #64748B; margin-top: 4px; }
+  #export-btn-row { margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2E8F0; display: flex; gap: 12px; align-items: center; }
+  .btn-export { background: #7C3AED; color: #fff; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-export:hover { background: #6D28D9; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="sidebar-header">
+    <h1>Archetype Weights</h1>
+    <p>Configure por posição e tipo</p>
+    <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" id="sb-progress" style="width:0%"></div></div>
+    <div class="progress-label" id="sb-progress-label">0 de 16 tipos configurados</div>
+  </div>
+  <div id="pos-list"></div>
+</div>
+
+<div id="main">
+  <div id="welcome">
+    <h2>Definição de Pesos por Arquétipo</h2>
+    <p>Selecione uma posição e tipo à esquerda para configurar os pesos dos atributos. O Mental é sempre 25% da avaliação total.</p>
+  </div>
+
+  <div id="editor">
+    <div class="editor-title" id="ed-title"></div>
+    <div class="editor-subtitle" id="ed-subtitle"></div>
+
+    <div class="section-label">Peso das Categorias (total deve ser 100%)</div>
+    <div class="cat-weight-grid" id="cat-weight-grid"></div>
+    <div id="cat-total-status"></div>
+
+    <div class="section-label">Pesos dos Atributos por Categoria</div>
+    <div id="attr-sections"></div>
+
+    <div class="save-row">
+      <button class="btn-save" onclick="saveCurrentSubtype()">Salvar este tipo</button>
+      <button class="btn-equal" onclick="equalizeAll()">Distribuir igualmente</button>
+      <span class="save-status" id="save-status"></span>
+    </div>
+
+    <div id="export-btn-row">
+      <div style="width:100%;background:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start">
+        <span style="font-size:18px;line-height:1">⚠️</span>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#92400E;margin-bottom:3px">Antes de exportar — lembrete</div>
+          <div style="font-size:12px;color:#92400E;line-height:1.5">Ainda falta definir os <strong>atributos críticos</strong> por arquétipo (nota mínima obrigatória por atributo-chave). Configure isso separadamente com Claude antes de implementar os pesos no sistema.</div>
+        </div>
+      </div>
+      <button class="btn-export" onclick="showExport()">⬇ Exportar PA_ARCHETYPE_WEIGHTS</button>
+      <span style="font-size:12px;color:#94A3B8">Exporta todos os tipos configurados como código JavaScript</span>
+    </div>
+
+    <div id="export-section">
+      <h3>Cole este código no index.html (logo após PA_DATA):</h3>
+      <textarea id="export-code" readonly></textarea>
+      <br>
+      <button class="btn-copy" onclick="copyExport()">Copiar código</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PA_DATA = [
+  {
+    id: 'GK', name: 'Goleiro',
+    subtypes: ['Goleiro'],
+    attrs: {
+      'Fase Ofensiva': ['Jogo com os pés / saída de bola','Linhas de passe atrasadas (apoio)','Unidade Ofensiva (ajuste de posicionamento)','Reposição em bola parada assertiva','Comunicação durante as fases de construção'],
+      'Fase Defensiva': ['Defesa da meta (posicionamento, entradas, quedas)','Ações técnicas específicas (tomada de decisão)','Decisão em saídas do gol (1x1)','Coberturas da linha defensiva','Decisões em situações de bola parada defensiva','Ajuste de posicionamento em zona de finalização','Comunicação nos momentos sem bola'],
+      'Físico': ['Força (estabilidade, equilíbrio, imposição)','Envergadura','Velocidade de reação','Potência (força + velocidade)'],
+      'Mental': ['Comunicação','Segurança','Concentração','Equilíbrio emocional','Responsabilidade','Competitividade','Liderança'],
+    }
+  },
+  {
+    id: 'CB', name: 'Zagueiro',
+    subtypes: ['Zagueiro de Área', 'Zagueiro de Linha Alta', 'Zagueiro Construtor'],
+    attrs: {
+      'Fase Ofensiva': ['Passes curtos e médios na 1ª fase de construção','Passes longos (diagonais ou paralelos)','Passes de ruptura (companheiros entre-linhas)','Condução / penetração','Apoio com linhas de passe atrasadas','Controle de profundidade (Unidade Ofensiva)','Jogo aéreo ofensivo'],
+      'Fase Defensiva': ['Controle e defesa da profundidade (temporizar/acelerar)','Jogo aéreo defensivo e rebatidas direcionadas','Controle de espaços intersetoriais (entre-linhas)','Capacidade de antecipação','Interceptação de passes para zonas de finalização','Coberturas de diferentes distâncias','1x1 defensivo / gestão de inferioridade numérica','Defesa de área (encaixe, jogo aéreo, cruzamentos)','Versatilidade estratégica (adaptação ao adversário)','Capacidade de recuperação (leitura e aceleração)'],
+      'Físico': ['Força (estabilidade, equilíbrio, imposição)','Velocidade (reação, arranque, aceleração, topo)','Coordenação e bilateralidade'],
+      'Mental': ['Comunicação','Confiança','Segurança','Responsabilidade','Liderança','Concentração','Espírito coletivo','Equilíbrio emocional','Competitividade'],
+    }
+  },
+  {
+    id: 'LAT', name: 'Lateral',
+    subtypes: ['Lateral Baixo/Defensivo', 'Lateral Construtor', 'Lateral Alto/de Corredor'],
+    attrs: {
+      'Fase Ofensiva': ['Passes variados na 1ª fase de construção','Ataque de espaços no corredor / apoio sem bola','Recepção orientada em função do contexto','Condução com proteção / sustentação ao toque','1x1 ofensivo','Ultrapassagens em situações de 2x1','Movimentação pelos corredores (amplitude / fechando à linha)','Passes para zonas de finalização (cruzamentos variados)'],
+      'Fase Defensiva': ['Controle de profundidade (apoios, giros, recuperação)','Fechamento de espaços interiores','Controle da janela de passe / interceptações','Jogo aéreo defensivo','1x1 defensivo / gestão de inferioridade numérica','Defesa de zonas de finalização','Defesa de cruzamentos','Transição defensiva (mudança imediata de comportamento)','Controle de adversários em balanço ofensivo'],
+      'Físico': ['Resistência (ações desgastantes / intensidade por 90\')','Potência (força + velocidade)','Agilidade (troca de direção com aceleração)','Velocidade (reação, arranque, aceleração, topo)'],
+      'Mental': ['Confiança','Segurança','Responsabilidade','Concentração','Espírito coletivo','Equilíbrio emocional','Competitividade'],
+    }
+  },
+  {
+    id: 'VOL', name: 'Volante',
+    subtypes: ['Volante Defensivo', 'Volante Construtor'],
+    attrs: {
+      'Fase Ofensiva': ['Criação de linhas de passe na 1ª fase de construção','Busca visual / monitoramento do entorno (scanning)','Jogo de costas (orientação, recepção orientada, giro, parede)','Gestão do ritmo da equipe','Condução e drible','Gestão de espaços e jogadores livres','Passes de ruptura / para zonas de finalização','Ataque a zonas atrasadas de finalização','Transição ofensiva (retirar bola da pressão / desmarque)'],
+      'Fase Defensiva': ['Controle de profundidade no meio-campo','Interceptação e antecipação de passes','Coberturas de companheiros (zonas centrais e laterais)','1x1, 2x1 / gestão de inferioridade numérica','Defesa de área (jogo aéreo, rebatidas, cruzamentos)','Duelos físicos pela bola e espaço','Duelos aéreos para disputas de 1ª bola','Transição defensiva (mudança imediata de comportamento)'],
+      'Físico': ['Força (estabilidade, equilíbrio, imposição)','Resistência (intensidade por 90\')','Agilidade (troca de direção com aceleração)','Coordenação e bilateralidade'],
+      'Mental': ['Coragem','Confiança','Agressividade','Responsabilidade','Competitividade','Liderança','Comunicação','Concentração','Espírito coletivo','Equilíbrio emocional'],
+    }
+  },
+  {
+    id: 'MF', name: 'Meia',
+    subtypes: ['Médio Construtor/Organizador', 'Médio Box to Box'],
+    attrs: {
+      'Fase Ofensiva': ['Criação de linhas de passe (corredor central e lateral)','Gestão do tempo/espaço para execução','Posicionamento e recepção entre-linhas','Gestão do ritmo da equipe','Condução, drible e sustentação sob pressão','Desmarques em ruptura/profundidade','Passes de ruptura / para profundidade / para finalização','Finalização de média/longa distância','Finalização na chegada à área adversária'],
+      'Fase Defensiva': ['Controle e condicionamento do adversário','Atuação assertiva em momentos de pressão','Fechamento de espaços setoriais','Antecipação e interceptação de passes','Transição defensiva (mudança imediata)','Interpretação dos momentos de pressão vs. reequilíbrio'],
+      'Físico': ['Agilidade (troca de direção com aceleração)','Resistência (intensidade por 90\')','Coordenação e bilateralidade'],
+      'Mental': ['Coragem','Confiança','Agressividade','Concentração','Criatividade','Competitividade','Espírito coletivo','Equilíbrio emocional'],
+    }
+  },
+  {
+    id: 'WG', name: 'Ponta',
+    subtypes: ['Ponta-Meia', 'Ponta de 1x1/Drible', 'Ponta de Arraste/Força'],
+    attrs: {
+      'Fase Ofensiva': ['Criação de linhas de passe (por fora ou por dentro)','Desmarque em ruptura (ataque à profundidade)','Condução e sustentação em zonas de pressão','Leitura e ataque de espaços no setor adversário','Recepção orientada (por dentro ou por fora)','Desequilíbrio via drible, fintas e combinações','Gestão do tempo/espaço para execução','Assistências para zona de finalização','Finalização na chegada à área adversária'],
+      'Fase Defensiva': ['Pressão nos corredores laterais/central','Fechamento de linhas de passe paralelo/diagonal','Equilíbrio defensivo (largura e profundidade)','Coberturas nos corredores laterais','Controle e condicionamento do adversário','Versatilidade defensiva','Transição defensiva (mudança imediata)'],
+      'Físico': ['Velocidade (reação, arranque, aceleração, topo)','Força (estabilidade, equilíbrio, imposição)','Resistência (intensidade por 90\')','Potência (força + velocidade)','Agilidade (troca de direção com aceleração)','Coordenação e bilateralidade'],
+      'Mental': ['Coragem','Confiança','Agressividade','Competitividade','Concentração','Criatividade','Espírito coletivo','Equilíbrio emocional'],
+    }
+  },
+  {
+    id: 'ST', name: 'Centroavante',
+    subtypes: ['9 de Ruptura/Explosão', '9 de Referência', '9 de Mobilidade'],
+    attrs: {
+      'Fase Ofensiva': ['Controle dos espaços da equipe (profundidade)','Posicionamento e recepção entre-linhas','Desmarques para profundidade (diagonal curta, longa, corte em L)','Combinações curtas com companheiros','Jogo como pivô (opção de passe em progressão)','Ataque a diferentes zonas de finalização','Repertório de finalização (técnica variada)','Jogo aéreo ofensivo (1ª bola, raspada)','Capacidade de temporizar a jogada','Transição ofensiva (condução ou passe / desmarque)'],
+      'Fase Defensiva': ['Controle e condicionamento do adversário','Indução do jogo adversário para zonas de interesse','Atuação nos momentos de pressão','Fechamento de espaços setoriais','Diagonais compensatórias','Transição defensiva (mudança imediata)'],
+      'Físico': ['Força (estabilidade, equilíbrio, imposição)','Resistência (intensidade por 90\')','Potência (força + velocidade)','Velocidade (reação, arranque, aceleração, topo)','Coordenação e bilateralidade'],
+      'Mental': ['Coragem','Confiança','Agressividade','Responsabilidade','Competitividade','Concentração','Espírito coletivo','Equilíbrio emocional'],
+    }
+  },
+];
+
+const CAT_COLORS = {
+  'Fase Ofensiva':  '#3B82F6',
+  'Fase Defensiva': '#EF4444',
+  'Físico':         '#F59E0B',
+  'Mental':         '#8B5CF6',
+};
+const CATS = ['Fase Ofensiva','Fase Defensiva','Físico','Mental'];
+
+// Storage: weights[posId][subtype] = { catWeights: {cat: num}, attrWeights: {cat: [nums]} }
+let weights = JSON.parse(localStorage.getItem('pa_archetype_weights') || '{}');
+let currentPos = null;
+let currentSubtype = null;
+
+function totalSubtypes() {
+  return PA_DATA.reduce((s, p) => s + p.subtypes.length, 0);
+}
+function doneCount() {
+  let c = 0;
+  PA_DATA.forEach(p => p.subtypes.forEach(s => {
+    if (weights[p.id] && weights[p.id][s]) c++;
+  }));
+  return c;
+}
+
+function buildSidebar() {
+  const el = document.getElementById('pos-list');
+  el.innerHTML = '';
+  PA_DATA.forEach(pos => {
+    const grp = document.createElement('div');
+    grp.className = 'pos-group';
+    const hdr = document.createElement('div');
+    hdr.className = 'pos-header';
+    hdr.textContent = pos.name;
+    grp.appendChild(hdr);
+    pos.subtypes.forEach(sub => {
+      const btn = document.createElement('button');
+      btn.className = 'subtype-btn' + (currentPos===pos.id && currentSubtype===sub ? ' active' : '');
+      btn.dataset.pos = pos.id;
+      btn.dataset.sub = sub;
+      const isDone = weights[pos.id] && weights[pos.id][sub];
+      btn.innerHTML = `<span>${sub}</span><span class="${isDone ? 'done-dot' : 'pending-dot'}"></span>`;
+      btn.onclick = () => openEditor(pos.id, sub);
+      grp.appendChild(btn);
+    });
+    el.appendChild(grp);
+  });
+  const done = doneCount(), total = totalSubtypes();
+  document.getElementById('sb-progress').style.width = (done/total*100)+'%';
+  document.getElementById('sb-progress-label').textContent = `${done} de ${total} tipos configurados`;
+}
+
+function defaultCatWeights() {
+  return { 'Fase Ofensiva': 25, 'Fase Defensiva': 25, 'Físico': 25, 'Mental': 25 };
+}
+function defaultAttrWeights(posId) {
+  const pos = PA_DATA.find(p => p.id === posId);
+  const aw = {};
+  CATS.forEach(cat => {
+    const n = pos.attrs[cat].length;
+    const base = Math.floor(100/n);
+    const arr = Array(n).fill(base);
+    // distribute remainder
+    let rem = 100 - base*n;
+    for (let i = 0; i < rem; i++) arr[i]++;
+    aw[cat] = arr;
+  });
+  return aw;
+}
+
+function openEditor(posId, subtype) {
+  currentPos = posId;
+  currentSubtype = subtype;
+  const pos = PA_DATA.find(p => p.id === posId);
+  document.getElementById('welcome').style.display = 'none';
+  const ed = document.getElementById('editor');
+  ed.style.display = 'block';
+  document.getElementById('ed-title').textContent = `${pos.name} — ${subtype}`;
+  document.getElementById('ed-subtitle').textContent = 'Defina o peso de cada categoria e de cada atributo dentro dela.';
+  document.getElementById('save-status').textContent = '';
+  document.getElementById('export-section').style.display = 'none';
+
+  // Get or init weights
+  if (!weights[posId]) weights[posId] = {};
+  if (!weights[posId][subtype]) {
+    weights[posId][subtype] = {
+      catWeights: defaultCatWeights(),
+      attrWeights: defaultAttrWeights(posId)
+    };
+  }
+
+  renderCatWeights(pos);
+  renderAttrSections(pos);
+  buildSidebar();
+}
+
+function renderCatWeights(pos) {
+  const grid = document.getElementById('cat-weight-grid');
+  grid.innerHTML = '';
+  const cw = weights[pos.id][currentSubtype].catWeights;
+  CATS.forEach(cat => {
+    const locked = cat === 'Mental';
+    const color = CAT_COLORS[cat];
+    const pct = cw[cat];
+    const card = document.createElement('div');
+    card.className = 'cat-card';
+    card.innerHTML = `
+      <div class="cat-card-header">
+        <span class="cat-name" style="color:${color}">${cat}</span>
+        <span class="cat-pct-display" id="cpd-${cat.replace(/\s/g,'-')}" style="color:${color}">${pct}%</span>
+      </div>
+      <div class="cat-bar-bg"><div class="cat-bar-fill" id="cbf-${cat.replace(/\s/g,'-')}" style="background:${color};width:${pct}%"></div></div>
+      <div class="cat-input-row">
+        ${locked
+          ? `<span class="cat-locked">Fixo em 25% para todos os jogadores</span>`
+          : `<input type="range" min="5" max="60" step="1" value="${pct}"
+               style="--cat-color:${color}"
+               oninput="updateCatWeight('${cat}',+this.value)">`
+        }
+      </div>`;
+    grid.appendChild(card);
+  });
+  updateCatTotalStatus();
+}
+
+function updateCatWeight(cat, val) {
+  const cw = weights[currentPos][currentSubtype].catWeights;
+  cw[cat] = val;
+  const key = cat.replace(/\s/g,'-');
+  document.getElementById('cpd-'+key).textContent = val+'%';
+  document.getElementById('cbf-'+key).style.width = val+'%';
+  updateCatTotalStatus();
+}
+
+function updateCatTotalStatus() {
+  const cw = weights[currentPos][currentSubtype].catWeights;
+  const total = Object.values(cw).reduce((a,b)=>a+b,0);
+  const el = document.getElementById('cat-total-status');
+  if (total === 100) {
+    el.innerHTML = `<div class="cat-total-ok">✓ Total: 100% — correto</div>`;
+  } else {
+    el.innerHTML = `<div class="cat-total-warn" style="display:block">⚠ Total: ${total}% — deve ser 100%</div>`;
+  }
+}
+
+function renderAttrSections(pos) {
+  const container = document.getElementById('attr-sections');
+  container.innerHTML = '';
+  const aw = weights[pos.id][currentSubtype].attrWeights;
+  CATS.forEach(cat => {
+    const attrs = pos.attrs[cat];
+    const color = CAT_COLORS[cat];
+    const section = document.createElement('div');
+    section.className = 'attr-section';
+    const total = aw[cat].reduce((a,b)=>a+b,0);
+    section.innerHTML = `
+      <div class="attr-section-header">
+        <div class="attr-section-name">
+          <span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block"></span>
+          ${cat}
+          <button class="attr-distrib-btn" onclick="equalizeCategory('${cat}')">Equalizar</button>
+        </div>
+        <span class="attr-total ${total===100?'ok':'warn'}" id="attr-total-${cat.replace(/\s/g,'-')}">Total: ${total}%</span>
+      </div>`;
+    attrs.forEach((attr, i) => {
+      const row = document.createElement('div');
+      row.className = 'attr-row';
+      const pct = aw[cat][i];
+      row.innerHTML = `
+        <span class="attr-name">${attr}</span>
+        <div class="attr-bar-wrap">
+          <div class="attr-bar-bg"><div class="attr-bar-fill" id="abf-${cat.replace(/\s/g,'-')}-${i}" style="background:${color};width:${Math.min(pct,100)}%"></div></div>
+        </div>
+        <input type="number" class="attr-pct-input" min="0" max="100" value="${pct}"
+          id="ainp-${cat.replace(/\s/g,'-')}-${i}"
+          oninput="updateAttrWeight('${cat}',${i},+this.value)"
+          style="border-color:${color}30">`;
+      section.appendChild(row);
+    });
+    container.appendChild(section);
+  });
+}
+
+function updateAttrWeight(cat, idx, val) {
+  const aw = weights[currentPos][currentSubtype].attrWeights;
+  aw[cat][idx] = isNaN(val) ? 0 : val;
+  const key = cat.replace(/\s/g,'-');
+  const fill = document.getElementById('abf-'+key+'-'+idx);
+  if (fill) fill.style.width = Math.min(val,100)+'%';
+  const total = aw[cat].reduce((a,b)=>a+b,0);
+  const totEl = document.getElementById('attr-total-'+key);
+  if (totEl) {
+    totEl.textContent = `Total: ${total}%`;
+    totEl.className = 'attr-total ' + (total===100?'ok':'warn');
+  }
+}
+
+function equalizeCategory(cat) {
+  const pos = PA_DATA.find(p => p.id === currentPos);
+  const n = pos.attrs[cat].length;
+  const base = Math.floor(100/n);
+  const arr = Array(n).fill(base);
+  let rem = 100 - base*n;
+  for (let i=0;i<rem;i++) arr[i]++;
+  weights[currentPos][currentSubtype].attrWeights[cat] = arr;
+  const key = cat.replace(/\s/g,'-');
+  arr.forEach((v,i) => {
+    const inp = document.getElementById('ainp-'+key+'-'+i);
+    const fill = document.getElementById('abf-'+key+'-'+i);
+    if (inp) inp.value = v;
+    if (fill) fill.style.width = Math.min(v,100)+'%';
+  });
+  const total = arr.reduce((a,b)=>a+b,0);
+  const totEl = document.getElementById('attr-total-'+key);
+  if (totEl) { totEl.textContent=`Total: ${total}%`; totEl.className='attr-total '+(total===100?'ok':'warn'); }
+}
+
+function equalizeAll() {
+  const pos = PA_DATA.find(p => p.id === currentPos);
+  // Equalize category weights
+  weights[currentPos][currentSubtype].catWeights = defaultCatWeights();
+  // Equalize all attr categories
+  CATS.forEach(cat => equalizeCategory(cat));
+  renderCatWeights(pos);
+}
+
+function validateAll() {
+  const cw = weights[currentPos][currentSubtype].catWeights;
+  const catTotal = Object.values(cw).reduce((a,b)=>a+b,0);
+  if (catTotal !== 100) return `Pesos das categorias somam ${catTotal}% (deve ser 100%)`;
+  const aw = weights[currentPos][currentSubtype].attrWeights;
+  for (const cat of CATS) {
+    const t = aw[cat].reduce((a,b)=>a+b,0);
+    if (t !== 100) return `Atributos de "${cat}" somam ${t}% (deve ser 100%)`;
+  }
+  return null;
+}
+
+function saveCurrentSubtype() {
+  const err = validateAll();
+  if (err) {
+    document.getElementById('save-status').style.color = '#EF4444';
+    document.getElementById('save-status').textContent = '✗ ' + err;
+    return;
+  }
+  localStorage.setItem('pa_archetype_weights', JSON.stringify(weights));
+  document.getElementById('save-status').style.color = '#22C55E';
+  document.getElementById('save-status').textContent = '✓ Salvo com sucesso!';
+  setTimeout(() => document.getElementById('save-status').textContent = '', 3000);
+  buildSidebar();
+}
+
+function showExport() {
+  const code = generateCode();
+  document.getElementById('export-code').value = code;
+  document.getElementById('export-section').style.display = 'block';
+  document.getElementById('export-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function generateCode() {
+  let lines = ['const PA_ARCHETYPE_WEIGHTS = {'];
+  PA_DATA.forEach(pos => {
+    lines.push(`  '${pos.id}': {`);
+    pos.subtypes.forEach(sub => {
+      const w = weights[pos.id] && weights[pos.id][sub];
+      if (!w) {
+        lines.push(`    // '${sub}': NOT CONFIGURED`);
+        return;
+      }
+      lines.push(`    '${sub}': {`);
+      lines.push(`      catWeights: {`);
+      CATS.forEach(cat => {
+        lines.push(`        '${cat}': ${w.catWeights[cat]},`);
+      });
+      lines.push(`      },`);
+      lines.push(`      attrWeights: {`);
+      CATS.forEach(cat => {
+        const arr = JSON.stringify(w.attrWeights[cat]);
+        lines.push(`        '${cat}': ${arr},`);
+      });
+      lines.push(`      },`);
+      lines.push(`    },`);
+    });
+    lines.push(`  },`);
+  });
+  lines.push('};');
+  return lines.join('\n');
+}
+
+function copyExport() {
+  const ta = document.getElementById('export-code');
+  ta.select();
+  document.execCommand('copy');
+  const btn = event.target;
+  btn.textContent = '✓ Copiado!';
+  setTimeout(() => btn.textContent = 'Copiar código', 2000);
+}
+
+// Init
+buildSidebar();
+</script>
+</body>
+</html>

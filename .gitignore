@@ -1,0 +1,6 @@
+node_modules/
+data/*
+!data/agencies.json
+*.log
+.env
+.DS_Store
