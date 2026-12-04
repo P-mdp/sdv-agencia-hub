@@ -584,6 +584,10 @@
   .lang-pick-btn:hover{border-color:var(--navy);background:#F0F4F8;}
   .lang-pick-btn .flag{font-size:24px;display:block;margin-bottom:6px;}
 
+/* Contacts */
+.ct-toolbar > input, .ct-toolbar > select { width:auto; }
+.ct-toolbar > .btn { white-space:nowrap; }
+#ct-import-modal label, #ct-dup-modal label { text-transform:none; letter-spacing:normal; font-weight:400; }
 /* Dashboard panels */
 .dash-panel { background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px; }
 .dash-panel-head { display:flex;align-items:center;gap:8px;margin-bottom:12px; }
@@ -739,6 +743,7 @@
 </div>
 
 <datalist id="dash-club-datalist"></datalist>
+<datalist id="ct-datalist"></datalist>
 
 <!-- Dashboard: New / edit contract date -->
 <div class="modal-overlay" id="dash-contract-modal">
@@ -779,10 +784,14 @@
         <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px" data-en="Contacts to reach" data-pt="Contatos a alcançar">Contacts to reach</div>
         <!-- Contact picker -->
         <div style="display:flex;gap:8px;margin-bottom:10px">
-          <select id="or-contact-picker" style="flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
-            <option value="" data-en="— Pick from Contacts —" data-pt="— Escolher dos Contatos —">— Pick from Contacts —</option>
-          </select>
+          <input type="text" id="or-contact-picker" list="ct-datalist" data-en-ph="Search your contacts…" data-pt-ph="Buscar nos seus contatos…" placeholder="Search your contacts…" style="flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px" onkeydown="if(event.key==='Enter')orPickContact()">
           <button onclick="orPickContact()" style="background:#3b82f6;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;cursor:pointer" data-en="Add" data-pt="Adicionar">Add</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:11px;color:#64748b" data-en="Add a group:" data-pt="Adicionar um grupo:">Add a group:</span>
+          <select id="or-f-country" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"></select>
+          <input type="text" id="or-f-role" data-en-ph="role contains… (e.g. Sporting Director)" data-pt-ph="cargo contém… (ex.: Sporting Director)" placeholder="role contains… (e.g. Sporting Director)" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
+          <button onclick="orAddByFilter()" style="background:#0f1f3d;color:#fff;border:none;border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer" data-en="Add all" data-pt="Adicionar todos">Add all</button>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px">
           <input type="text" id="or-manual-name" placeholder="Or type a name manually..." data-en-ph="Or type a name manually..." data-pt-ph="Ou digite um nome..." style="flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
@@ -843,7 +852,7 @@
       </div>
       <div class="form-group" style="grid-column:1/-1">
         <label data-en="Contact name" data-pt="Nome do contato">Contact name</label>
-        <input type="text" id="conv-contact" placeholder="Who did you speak to?" data-en-ph="Who did you speak to?" data-pt-ph="Com quem você falou?" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;">
+        <input type="text" id="conv-contact" list="ct-datalist" onchange="convContactPicked(this)" placeholder="Who did you speak to?" data-en-ph="Who did you speak to?" data-pt-ph="Com quem você falou?" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;">
       </div>
       <div class="form-group" style="grid-column:1/-1">
         <label data-en="Talking points / notes" data-pt="Assuntos / observações">Talking points / notes</label>
@@ -872,6 +881,7 @@
     <div class="main-nav-sep"></div>
     <div class="main-nav-section">Agency</div>
     <button class="main-nav-btn" id="btn-view-jogadores" onclick="switchMainView('jogadores')" data-i18n="nav.jogadores">👤 Players</button>
+    <button class="main-nav-btn" id="btn-view-contacts" onclick="switchMainView('contacts')" data-en="📇 Contacts" data-pt="📇 Contatos">📇 Contacts</button>
     <div class="main-nav-sep"></div>
     <div class="main-nav-section">Scouting</div>
     <button class="main-nav-btn" id="btn-view-transfer-center" onclick="switchMainView('transfer-center')" data-i18n="nav.tc">🔄 Transfer Center</button>
@@ -1658,7 +1668,7 @@
     <div class="modal-body">
       <div class="form-grid">
         <div class="form-group full"><label data-en="Club *" data-pt="Clube *">Club *</label><input type="text" id="pdp-req-club" placeholder="e.g. Botafogo" list="dash-club-datalist"></div>
-        <div class="form-group"><label data-en="Contact Person" data-pt="Contato">Contact Person</label><input type="text" id="pdp-req-contact" placeholder="Name of scout / director" data-en-ph="Name of scout / director" data-pt-ph="Nome do diretor / olheiro"></div>
+        <div class="form-group"><label data-en="Contact Person" data-pt="Contato">Contact Person</label><input type="text" id="pdp-req-contact" list="ct-datalist" onchange="reqContactPicked(this)" placeholder="Name of scout / director" data-en-ph="Name of scout / director" data-pt-ph="Nome do diretor / olheiro"></div>
         <div class="form-group"><label data-en="Contact Info" data-pt="Telefone / e-mail">Contact Info</label><input type="text" id="pdp-req-contact-info" placeholder="Phone or email" data-en-ph="Phone or email" data-pt-ph="Telefone ou e-mail"></div>
         <div class="form-group"><label data-en="Date Received" data-pt="Data de recebimento">Date Received</label><input type="date" id="pdp-req-date-received"></div>
         <div class="form-group"><label data-en="Status" data-pt="Status">Status</label>
@@ -1979,6 +1989,86 @@
       </tbody>
     </table>
     <div id="pdb-count" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     CONTACTS VIEW — import from Excel (with duplicate check), edit, delete, export
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="contacts-view" style="display:none">
+  <div class="ct-toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:18px 32px 0">
+    <input type="text" id="ct-search" oninput="ctPage=0;renderContactsView()" data-en-ph="Search name, club, role, phone, email…" data-pt-ph="Buscar nome, clube, cargo, telefone, e-mail…" placeholder="Search name, club, role, phone, email…" style="flex:1;min-width:240px;padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none">
+    <select id="ct-country" onchange="ctPage=0;renderContactsView()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px"></select>
+    <select id="ct-kind" onchange="ctPage=0;renderContactsView()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <option value="" data-en="Everyone" data-pt="Todos">Everyone</option>
+      <option value="staff" data-en="Club staff / directors" data-pt="Staff / diretores">Club staff / directors</option>
+      <option value="player" data-en="Players" data-pt="Jogadores">Players</option>
+      <option value="phone" data-en="Has phone" data-pt="Com telefone">Has phone</option>
+      <option value="email" data-en="Has email" data-pt="Com e-mail">Has email</option>
+    </select>
+    <button class="btn" onclick="document.getElementById('ct-file').click()" data-en="⬆ Import Excel" data-pt="⬆ Importar Excel">⬆ Import Excel</button>
+    <input type="file" id="ct-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="ctImportFile(this)">
+    <button class="btn" onclick="ctFindDuplicates()" data-en="🔍 Find duplicates" data-pt="🔍 Procurar duplicados">🔍 Find duplicates</button>
+    <button class="btn" onclick="ctExport()" data-en="⬇ Export" data-pt="⬇ Exportar">⬇ Export</button>
+    <button class="btn btn-primary" onclick="ctOpen()" data-en="+ New contact" data-pt="+ Novo contato">+ New contact</button>
+  </div>
+  <div style="padding:16px 32px 24px;overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.08)">
+      <thead id="ct-thead"></thead>
+      <tbody id="ct-tbody"></tbody>
+    </table>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)">
+      <span id="ct-count"></span>
+      <div id="ct-pager" style="margin-left:auto;display:flex;gap:6px;align-items:center"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Contact: add / edit (with history) -->
+<div class="modal-overlay" id="ct-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><h2 id="ct-modal-title">Contact</h2><button class="modal-close" onclick="closeModal('ct-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label data-en="Name *" data-pt="Nome *">Name *</label><input type="text" id="ct-f-name"></div>
+        <div class="form-group"><label data-en="Role" data-pt="Cargo">Role</label><input type="text" id="ct-f-role" placeholder="Sporting Director"></div>
+        <div class="form-group"><label data-en="Club" data-pt="Clube">Club</label><input type="text" id="ct-f-club" list="dash-club-datalist"></div>
+        <div class="form-group"><label data-en="League" data-pt="Liga">League</label><input type="text" id="ct-f-league"></div>
+        <div class="form-group"><label data-en="Country" data-pt="País">Country</label><input type="text" id="ct-f-country"></div>
+        <div class="form-group"><label>Email</label><input type="text" id="ct-f-email"></div>
+        <div class="form-group"><label data-en="Phone 1" data-pt="Telefone 1">Phone 1</label><input type="text" id="ct-f-phone1" placeholder="55 21 99999 9999"></div>
+        <div class="form-group"><label data-en="Phone 2" data-pt="Telefone 2">Phone 2</label><input type="text" id="ct-f-phone2"></div>
+        <div class="form-group full"><label>Transfermarkt</label><input type="text" id="ct-f-tm" placeholder="https://www.transfermarkt.com/…"></div>
+        <div class="form-group full"><label data-en="Notes" data-pt="Observações">Notes</label><textarea id="ct-f-notes" rows="2"></textarea></div>
+      </div>
+      <div id="ct-history" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-danger" id="ct-delete-btn" style="margin-right:auto" onclick="ctDelete()" data-en="Delete" data-pt="Excluir">Delete</button>
+      <button class="btn" style="background:#F1F5F9;color:#374151" onclick="closeModal('ct-modal')" data-en="Cancel" data-pt="Cancelar">Cancel</button>
+      <button class="btn btn-primary" onclick="ctSave()" data-en="Save" data-pt="Salvar">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contacts: import review (duplicates check) -->
+<div class="modal-overlay" id="ct-import-modal">
+  <div class="modal" style="max-width:980px;width:95vw">
+    <div class="modal-header"><h2 data-en="Review import" data-pt="Revisar importação">Review import</h2><button class="modal-close" onclick="closeModal('ct-import-modal')">✕</button></div>
+    <div class="modal-body" id="ct-import-body" style="max-height:72vh;overflow-y:auto"></div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+      <span id="ct-import-foot" style="margin-right:auto;font-size:12px;color:var(--muted)"></span>
+      <button class="btn" style="background:#F1F5F9;color:#374151" onclick="closeModal('ct-import-modal')" data-en="Cancel" data-pt="Cancelar">Cancel</button>
+      <button class="btn btn-primary" id="ct-import-go" onclick="ctImportConfirm()" data-en="Import" data-pt="Importar">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contacts: duplicates already in the list -->
+<div class="modal-overlay" id="ct-dup-modal">
+  <div class="modal" style="max-width:900px;width:95vw">
+    <div class="modal-header"><h2 data-en="Possible duplicates" data-pt="Possíveis duplicados">Possible duplicates</h2><button class="modal-close" onclick="closeModal('ct-dup-modal')">✕</button></div>
+    <div class="modal-body" id="ct-dup-body" style="max-height:72vh;overflow-y:auto"></div>
   </div>
 </div>
 
@@ -3375,6 +3465,7 @@ function setLanguage(lang) {
   if (currentMainView === 'pedidos') renderPedidos();
   if (currentMainView === 'jogadores') renderJogadores();
   if (currentMainView === 'performance') renderPerformance();
+  if (currentMainView === 'contacts') renderContactsView();
   if (currentMainView === 'player-db') renderPlayerDb();
   // Rebuild open char-pickers in current language
   const openPicker = document.getElementById('char-picker');
@@ -3504,6 +3595,8 @@ async function openConvModal() {
   document.getElementById('conv-date').value    = today;
   document.getElementById('conv-contact').value = '';
   document.getElementById('conv-notes').value   = '';
+  _convContactId = '';
+  ctFillDatalist();
   convRefreshEntities();
   applyDualLang(document.getElementById('conv-modal'));
   openModal('conv-modal');
@@ -3519,7 +3612,8 @@ async function saveConversation() {
 
   if (!entityId || !date) return;
 
-  const conv = await api.post('/api/conversations', { entityType, entityId, entityName, contactName, date, notes });
+  const linked = _convContactId && contacts.find(c => c.id === _convContactId && ctNorm(c.name) === ctNorm(contactName));
+  const conv = await api.post('/api/conversations', { entityType, entityId, entityName, contactName, contactId: linked ? linked.id : '', date, notes });
   conversations.push(conv);
   closeModal('conv-modal');
   renderHomeDashboard();
@@ -3939,9 +4033,11 @@ function openOutreachModal(id) {
   document.getElementById('or-manual-org').value  = '';
   _orPendingContacts = o ? [...(o.contacts||[])] : [];
   // Populate contact picker
-  const picker = document.getElementById('or-contact-picker');
-  picker.innerHTML = '<option value="">— Pick from Contacts —</option>' +
-    contacts.map(c => `<option value="${c.id}">${c.name}${c.club?' ('+c.club+')':''}</option>`).join('');
+  document.getElementById('or-contact-picker').value = '';
+  ctFillDatalist();
+  const countries = [...new Set(contacts.map(c => c.country).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  document.getElementById('or-f-country').innerHTML = `<option value="">${dt('Any country', 'Qualquer país')}</option>` + countries.map(c => `<option>${escHtml(c)}</option>`).join('');
+  document.getElementById('or-f-role').value = '';
   orRenderContactList();
   openModal('outreach-modal');
 }
@@ -3950,7 +4046,7 @@ function orRenderContactList() {
   const el = document.getElementById('or-contact-list');
   if (!el) return;
   if (!_orPendingContacts.length) {
-    el.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px">No contacts added yet.</div>';
+    el.innerHTML = `<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px">${dt('No contacts added yet.', 'Nenhum contato adicionado.')}</div>`;
     return;
   }
   el.innerHTML = _orPendingContacts.map((c,i) => `
@@ -3963,12 +4059,11 @@ function orRenderContactList() {
 
 function orPickContact() {
   const picker = document.getElementById('or-contact-picker');
-  const cid = picker.value;
-  if (!cid) return;
-  const c = contacts.find(x => x.id === cid);
-  if (!c) return;
-  if (_orPendingContacts.find(x => x.id === cid)) return; // already added
-  _orPendingContacts.push({ id: cid, name: c.name, org: c.club||c.role||'', done: false });
+  const c = ctFromPickerText(picker.value);
+  if (!c) { if (picker.value.trim()) alert(dt('Pick a name from the suggestions, or use the manual fields below.', 'Escolha um nome das sugestões, ou use os campos manuais abaixo.')); return; }
+  const cid = c.id;
+  if (_orPendingContacts.find(x => (x.contactId || x.id) === cid)) { picker.value = ''; return; } // already added
+  _orPendingContacts.push({ id: cid, contactId: cid, name: c.name, org: c.club||c.role||'', done: false });
   picker.value = '';
   orRenderContactList();
 }
@@ -4729,6 +4824,8 @@ function pdpOpenRequestModal(id) {
   dashFillClubDatalist();
   document.getElementById('pdp-req-club').value          = r?.club         || '';
   document.getElementById('pdp-req-contact').value       = r?.contact      || '';
+  _reqContactId = r?.contactId || '';
+  ctFillDatalist();
   document.getElementById('pdp-req-contact-info').value  = r?.contactInfo  || '';
   document.getElementById('pdp-req-date-received').value = r?.dateReceived || dashTodayIso();
   document.getElementById('pdp-req-status').value        = r?.status       || 'new';
@@ -4746,6 +4843,7 @@ async function pdpSaveRequest() {
   const payload = {
     club,
     contact:      document.getElementById('pdp-req-contact').value.trim(),
+    contactId:    (_reqContactId && contacts.some(c => c.id === _reqContactId && ctNorm(c.name) === ctNorm(document.getElementById('pdp-req-contact').value))) ? _reqContactId : '',
     contactInfo:  document.getElementById('pdp-req-contact-info').value.trim(),
     dateReceived: document.getElementById('pdp-req-date-received').value,
     status:       document.getElementById('pdp-req-status').value,
@@ -6587,6 +6685,592 @@ function renderPerformance() {
   document.getElementById('perf-count').textContent = `${list.length} ${pt ? 'jogadores' : 'players'}`;
 }
 
+// ══════════════════════════════════════════════════════════════════════════════
+// CONTACTS — list, Excel import with duplicate check, edit/delete, merge, export
+// Data: global `contacts` (server file contacts.json). Fields match the Excel:
+//   name, role, club, league, country, phone1, phone2, email, tm, notes
+// ══════════════════════════════════════════════════════════════════════════════
+const CT_FIELDS = ['name','role','club','league','country','phone1','phone2','email','tm','notes'];
+const CT_COLS = [
+  { key:'name',    en:'Name',     pt:'Nome' },
+  { key:'role',    en:'Role',     pt:'Cargo' },
+  { key:'club',    en:'Club',     pt:'Clube' },
+  { key:'league',  en:'League',   pt:'Liga' },
+  { key:'country', en:'Country',  pt:'País' },
+  { key:'phone1',  en:'Phone 1',  pt:'Telefone 1' },
+  { key:'phone2',  en:'Phone 2',  pt:'Telefone 2' },
+  { key:'email',   en:'Email',    pt:'E-mail' },
+  { key:'tm',      en:'TM',       pt:'TM' },
+];
+// Excel header names we recognise (lower-case, accents removed) → field
+const CT_HEADER_MAP = {
+  name:['name','nome','full name','nome completo','contact','contato','contact name'],
+  role:['role','cargo','funcao','position','title','titulo'],
+  club:['club','clube','team','time','organization','organizacao','org'],
+  league:['league','liga','division','divisao','campeonato','competition'],
+  country:['country','pais','nation','nacao'],
+  phone1:['phone 1','phone','phone1','telefone','telefone 1','celular','mobile','whatsapp','tel','tel 1'],
+  phone2:['phone 2','phone2','telefone 2','tel 2','other phone'],
+  email:['email','e-mail','e mail','mail'],
+  tm:['transfermarkt','tm','tm link','transfermarkt link'],
+  notes:['notes','notas','observacoes','obs','comments'],
+};
+let ctPage = 0;
+const CT_PAGE_SIZE = 100;
+let _ctSort = { key: 'name', dir: 1 };
+let _ctEditing = null;
+let _ctImport = null;   // { headers, rows, mapping, analysis, fileName }
+
+// ── Matching helpers ─────────────────────────────────────────────────────────
+const ctNorm     = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const ctDigits   = s => String(s || '').replace(/\D/g, '');
+const ctPhoneKey = s => { const d = ctDigits(s); return d.length >= 8 ? d.slice(-9) : ''; };   // last 9 digits: ignores +, spaces, country-code style
+const ctTmKey    = s => { const m = String(s || '').match(/\/(spieler|trainer|mitarbeiter|berater)\/(\d+)/i); return m ? m[1].toLowerCase() + ':' + m[2] : ''; };
+const ctEmailKey = s => String(s || '').trim().toLowerCase();
+function ctLev(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// "Andy Cousins" ≈ "Andrew Cousins", "Allstair Mackintosh" ≈ "Alistair Mackintosh", "Adison Batista" ≈ "Adson José Batista"
+function ctSimilarNames(a, b) {
+  const na = ctNorm(a).split(' '), nb = ctNorm(b).split(' ');
+  if (!na[0] || !nb[0]) return false;
+  if (na.join(' ') === nb.join(' ')) return true;
+  if (ctLev(na[na.length - 1], nb[nb.length - 1]) > 1) return false;          // surnames must (almost) match
+  const fa = na[0], fb = nb[0];
+  if (fa[0] !== fb[0]) return false;
+  let common = 0; while (common < fa.length && fa[common] === fb[common]) common++;
+  if (common >= 3) return true;                                              // Andy / Andrew
+  return ctLev(fa, fb) <= (Math.max(fa.length, fb.length) >= 6 ? 2 : 1);     // typos
+}
+function ctBuildIndex(list) {
+  const idx = { email: new Map(), phone: new Map(), tm: new Map(), name: new Map(), last: new Map() };
+  list.forEach(c => ctIndexAdd(idx, c));
+  return idx;
+}
+function ctIndexAdd(idx, c) {
+  const push = (m, k) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(c); };
+  push(idx.email, ctEmailKey(c.email));
+  push(idx.phone, ctPhoneKey(c.phone1));
+  if (ctPhoneKey(c.phone2) !== ctPhoneKey(c.phone1)) push(idx.phone, ctPhoneKey(c.phone2));
+  push(idx.tm, ctTmKey(c.tm));
+  const n = ctNorm(c.name);
+  push(idx.name, n);
+  push(idx.last, n.split(' ').pop());
+}
+// Returns { type:'same'|'maybe', target, reason } or null.
+//  same  = clearly the same person (same TM profile, same name in same country, same email/phone + similar name)
+//  maybe = needs a human decision (shared phone/email with a different name, similar name)
+function ctFindMatch(c, idx, self) {
+  const ok = t => t !== self && !(self && ((self.notDup || []).includes(t.id) || (t.notDup || []).includes(self.id)));
+  const first = list => (list || []).find(ok);
+  const n = ctNorm(c.name);
+  const sameCountry = t => !c.country || !t.country || ctNorm(c.country) === ctNorm(t.country);
+  const sameClub    = t => c.club && t.club && ctNorm(c.club) === ctNorm(t.club);
+
+  let t = first(idx.tm.get(ctTmKey(c.tm)));
+  if (t) return { type: 'same', target: t, reason: 'tm' };
+  t = first(idx.name.get(n));
+  if (t) return { type: sameCountry(t) ? 'same' : 'maybe', target: t, reason: 'name' };
+  t = first(idx.email.get(ctEmailKey(c.email)));
+  if (t) return { type: ctSimilarNames(c.name, t.name) ? 'same' : 'maybe', target: t, reason: 'email' };
+  for (const ph of [c.phone1, c.phone2]) {
+    t = first(idx.phone.get(ctPhoneKey(ph)));
+    if (t) return { type: ctSimilarNames(c.name, t.name) ? 'same' : 'maybe', target: t, reason: 'phone' };
+  }
+  t = (idx.last.get(n.split(' ').pop()) || []).find(x => ok(x) && ctSimilarNames(c.name, x.name) && (sameClub(x) || sameCountry(x)));
+  if (t) return { type: 'maybe', target: t, reason: 'similar' };
+  return null;
+}
+const CT_REASON = {
+  tm:      ['same Transfermarkt profile', 'mesmo perfil no Transfermarkt'],
+  name:    ['same name', 'mesmo nome'],
+  email:   ['same email', 'mesmo e-mail'],
+  phone:   ['same phone number', 'mesmo telefone'],
+  similar: ['very similar name', 'nome muito parecido'],
+};
+const ctReason = r => dt(CT_REASON[r][0], CT_REASON[r][1]);
+
+// Combine an existing contact with incoming data. Returns only the changed fields.
+//  mode 'overwrite': incoming values win (a newer Excel updates club, role, email…)
+//  mode 'fill':      only empty fields are filled (used for repeated rows)
+// The name is never changed by an import — a typo'd duplicate must not rename the contact.
+// Phones from both are kept (an old number moves to Phone 2 if there is room).
+function ctMergeFields(existing, incoming, mode = 'overwrite') {
+  const out = {};
+  for (const f of CT_FIELDS) {
+    if (f === 'phone1' || f === 'phone2') continue;
+    const v = String(incoming[f] ?? '').trim();
+    const cur = String(existing[f] ?? '').trim();
+    if (!v || v === cur) continue;
+    if (cur && (mode === 'fill' || f === 'name')) continue;
+    out[f] = v;
+  }
+  // Saved numbers keep their place; a genuinely new number goes first ('overwrite' — newest Excel
+  // is most current) or into the empty slot ('fill'). Same digits in another format = same number.
+  const pk = v => ctDigits(v).slice(-9) || v;
+  const clean = arr => arr.map(x => String(x ?? '').trim()).filter(Boolean);
+  const exist = clean([existing.phone1, existing.phone2]);
+  const fresh = clean([incoming.phone1, incoming.phone2]).filter(v => !exist.some(e => pk(e) === pk(v)));
+  const phones = [];
+  for (const v of (mode === 'fill' ? [...exist, ...fresh] : [...fresh, ...exist])) if (!phones.some(x => pk(x) === pk(v))) phones.push(v);
+  const p1 = phones[0] || '', p2 = phones[1] || '';
+  if (p1 !== (existing.phone1 || '')) out.phone1 = p1;
+  if (p2 !== (existing.phone2 || '')) out.phone2 = p2;
+  return out;
+}
+
+// ── List view ────────────────────────────────────────────────────────────────
+function ctFiltered() {
+  const q = ctNorm(document.getElementById('ct-search')?.value || '');
+  const qd = ctDigits(document.getElementById('ct-search')?.value || '');
+  const country = document.getElementById('ct-country')?.value || '';
+  const kind = document.getElementById('ct-kind')?.value || '';
+  const isPlayer = c => /^(player|jogador)/i.test(c.role || '');
+  let list = contacts.filter(c =>
+    (!country || c.country === country) &&
+    (!kind || (kind === 'player' ? isPlayer(c) : kind === 'staff' ? !isPlayer(c) : kind === 'phone' ? (c.phone1 || c.phone2) : kind === 'email' ? c.email : true)) &&
+    (!q || ctNorm([c.name, c.role, c.club, c.league, c.country, c.email].join(' ')).includes(q) ||
+           (qd.length >= 4 && (ctDigits(c.phone1).includes(qd) || ctDigits(c.phone2).includes(qd)))));
+  const { key, dir } = _ctSort;
+  list.sort((a, b) => {
+    const va = (a[key] || '').toString(), vb = (b[key] || '').toString();
+    if (!va) return 1; if (!vb) return -1;
+    return va.localeCompare(vb) * dir;
+  });
+  return list;
+}
+function ctSortBy(k) { _ctSort = _ctSort.key === k ? { key: k, dir: -_ctSort.dir } : { key: k, dir: 1 }; renderContactsView(); }
+
+function renderContactsView() {
+  const pt = LANG.current === 'pt';
+  // Country filter options (keep the current choice)
+  const csel = document.getElementById('ct-country');
+  if (csel) {
+    const cur = csel.value;
+    const countries = [...new Set(contacts.map(c => c.country).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    csel.innerHTML = `<option value="">${dt('All countries', 'Todos os países')}</option>` + countries.map(c => `<option${c === cur ? ' selected' : ''}>${escHtml(c)}</option>`).join('');
+  }
+  applyDualLang(document.getElementById('contacts-view'));
+  const list = ctFiltered();
+  const pages = Math.max(1, Math.ceil(list.length / CT_PAGE_SIZE));
+  if (ctPage >= pages) ctPage = pages - 1;
+  const slice = list.slice(ctPage * CT_PAGE_SIZE, (ctPage + 1) * CT_PAGE_SIZE);
+
+  document.getElementById('ct-thead').innerHTML = `<tr style="background:var(--navy);color:white">` + CT_COLS.map(c =>
+    `<th onclick="ctSortBy('${c.key}')" style="cursor:pointer;text-align:left;padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap">${pt ? c.pt : c.en}${_ctSort.key === c.key ? (_ctSort.dir > 0 ? ' ▴' : ' ▾') : ''}</th>`).join('') + '<th></th></tr>';
+
+  const dash = '<span style="color:#cbd5e1">—</span>';
+  const phone = p => p ? `<a href="https://wa.me/${ctDigits(p)}" target="_blank" title="WhatsApp" style="color:inherit;text-decoration:none">${escHtml(p)}</a>` : dash;
+  const tbody = document.getElementById('ct-tbody');
+  tbody.innerHTML = slice.length ? slice.map((c, i) => `<tr style="background:${i % 2 ? '#F8FAFC' : '#fff'};border-bottom:1px solid var(--border)">
+      <td style="padding:7px 10px;font-weight:600;cursor:pointer;white-space:nowrap" onclick="ctOpen('${c.id}')">${escHtml(c.name)}</td>
+      <td style="padding:7px 10px;color:var(--muted)">${escHtml(c.role || '') || dash}</td>
+      <td style="padding:7px 10px">${escHtml(c.club || '') || dash}</td>
+      <td style="padding:7px 10px;color:var(--muted)">${escHtml(c.league || '') || dash}</td>
+      <td style="padding:7px 10px;color:var(--muted)">${escHtml(c.country || '') || dash}</td>
+      <td style="padding:7px 10px;white-space:nowrap">${phone(c.phone1)}</td>
+      <td style="padding:7px 10px;white-space:nowrap">${phone(c.phone2)}</td>
+      <td style="padding:7px 10px">${c.email ? `<a href="mailto:${escHtml(c.email)}" style="color:var(--navy)">${escHtml(c.email)}</a>` : dash}</td>
+      <td style="padding:7px 10px">${c.tm ? `<a href="${escHtml(c.tm)}" target="_blank" style="color:var(--navy);font-weight:700;text-decoration:none">TM</a>` : dash}</td>
+      <td style="padding:7px 10px;white-space:nowrap">
+        <button class="btn btn-sm" style="padding:2px 7px;background:#EFF6FF" onclick="ctOpen('${c.id}')" title="${dt('Edit', 'Editar')}">✏️</button>
+        <button class="btn btn-sm" style="padding:2px 7px;background:#FEF2F2" onclick="ctDelete('${c.id}')" title="${dt('Delete', 'Excluir')}">🗑</button>
+      </td></tr>`).join('')
+    : `<tr><td colspan="${CT_COLS.length + 1}" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">${contacts.length
+        ? dt('No contacts match.', 'Nenhum contato encontrado.')
+        : dt('No contacts yet. Click "⬆ Import Excel" to import your list.', 'Nenhum contato ainda. Clique em "⬆ Importar Excel" para importar sua lista.')}</td></tr>`;
+
+  document.getElementById('ct-count').textContent = list.length === contacts.length
+    ? `${contacts.length} ${dt('contacts', 'contatos')}`
+    : `${list.length} ${dt('of', 'de')} ${contacts.length} ${dt('contacts', 'contatos')}`;
+  document.getElementById('ct-pager').innerHTML = pages > 1
+    ? `<button class="btn btn-sm" ${ctPage === 0 ? 'disabled' : ''} onclick="ctPage--;renderContactsView()">‹</button>
+       <span>${dt('Page', 'Página')} ${ctPage + 1} / ${pages}</span>
+       <button class="btn btn-sm" ${ctPage >= pages - 1 ? 'disabled' : ''} onclick="ctPage++;renderContactsView()">›</button>` : '';
+}
+
+// ── Add / edit / delete ──────────────────────────────────────────────────────
+function ctOpen(id) {
+  const c = id ? contacts.find(x => x.id === id) : null;
+  _ctEditing = c ? c.id : null;
+  CT_FIELDS.forEach(f => { document.getElementById('ct-f-' + f).value = c ? (c[f] || '') : ''; });
+  document.getElementById('ct-modal-title').textContent = c ? c.name : dt('New contact', 'Novo contato');
+  document.getElementById('ct-delete-btn').style.display = c ? '' : 'none';
+  document.getElementById('ct-history').innerHTML = c ? ctHistoryHtml(c) : '';
+  applyDualLang(document.getElementById('ct-modal'));
+  dashFillClubDatalist();
+  openModal('ct-modal');
+}
+
+async function ctSave() {
+  const data = {};
+  CT_FIELDS.forEach(f => { data[f] = document.getElementById('ct-f-' + f).value.trim(); });
+  if (!data.name) { alert(dt('Please enter a name.', 'Informe o nome.')); return; }
+  // Warn before creating a duplicate by hand
+  if (!_ctEditing) {
+    const m = ctFindMatch(data, ctBuildIndex(contacts));
+    if (m && !confirm(dt(`This looks like an existing contact: ${m.target.name}${m.target.club ? ' (' + m.target.club + ')' : ''} — ${ctReason(m.reason)}.\n\nAdd anyway?`,
+                         `Parece um contato que já existe: ${m.target.name}${m.target.club ? ' (' + m.target.club + ')' : ''} — ${ctReason(m.reason)}.\n\nAdicionar mesmo assim?`))) return;
+  }
+  try {
+    if (_ctEditing) {
+      const upd = await api.put('/api/contacts/' + _ctEditing, { ...data, updatedAt: new Date().toISOString() });
+      const i = contacts.findIndex(x => x.id === _ctEditing); if (i !== -1) contacts[i] = upd;
+    } else {
+      const res = await api.post('/api/contacts/bulk', { add: [data] });
+      contacts = await api.get('/api/contacts');
+    }
+    closeModal('ct-modal');
+    renderContactsView(); updateStats();
+  } catch (e) { alert(e.message); }
+}
+
+async function ctDelete(id) {
+  id = id || _ctEditing;
+  const c = contacts.find(x => x.id === id);
+  if (!c || !confirm(dt(`Delete ${c.name}? This cannot be undone.`, `Excluir ${c.name}? Não dá para desfazer.`))) return;
+  try {
+    await api.delete('/api/contacts/' + id);
+    contacts = contacts.filter(x => x.id !== id);
+    closeModal('ct-modal');
+    renderContactsView(); updateStats();
+  } catch (e) { alert(e.message); }
+}
+
+// Everything linked to this contact across the hub
+function ctLinked(c) {
+  const n = ctNorm(c.name);
+  const isMe = (id, name) => (id && id === c.id) || (!id && name && ctNorm(name) === n);
+  return {
+    convs: conversations.filter(x => isMe(x.contactId, x.contactName)).sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    reqs:  pdpRequests.filter(x => isMe(x.contactId, x.contact)),
+    camps: outreaches.filter(o => (o.contacts || []).some(x => isMe(x.contactId, x.name))),
+  };
+}
+function ctHistoryHtml(c) {
+  const { convs, reqs, camps } = ctLinked(c);
+  const head = s => `<div style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 4px">${s}</div>`;
+  const row = s => `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #f1f5f9">${s}</div>`;
+  const none = `<div style="font-size:12px;color:var(--muted);font-style:italic">${dt('Nothing yet', 'Nada ainda')}</div>`;
+  return `<div style="border-top:1px solid var(--border);padding-top:6px">
+    <div style="display:flex;align-items:center"><span style="font-size:13px;font-weight:800;color:var(--navy)">${dt('History', 'Histórico')}</span>
+      <button class="btn btn-sm" style="margin-left:auto" onclick="ctLogConversation('${c.id}')">📞 ${dt('Log conversation', 'Registrar conversa')}</button></div>
+    ${head('📞 ' + dt('Conversations', 'Conversas'))}${convs.length ? convs.map(x => row(`<strong>${escHtml(ptFmtDate(x.date))}</strong> · ${escHtml(x.entityName || '')}${x.notes ? ' — <span style="color:var(--muted)">' + escHtml(x.notes) + '</span>' : ''}`)).join('') : none}
+    ${head('📋 ' + dt('Club requests', 'Pedidos de clubes'))}${reqs.length ? reqs.map(x => row(`<strong>${escHtml(x.club)}</strong>${x.position ? ' · ' + escHtml(x.position) : ''} · ${dt((REQ_STATUS_META[x.status] || {}).label || x.status, REQ_STATUS_PT[x.status] || x.status)}`)).join('') : none}
+    ${head('📣 ' + dt('Campaigns', 'Campanhas'))}${camps.length ? camps.map(o => { const me = o.contacts.find(x => (x.contactId === c.id) || ctNorm(x.name) === ctNorm(c.name)); return row(`<strong>${escHtml(o.name)}</strong> · ${me && me.done ? '✓ ' + dt('done', 'feito') : dt('pending', 'pendente')}`); }).join('') : none}
+  </div>`;
+}
+async function ctLogConversation(id) {
+  const c = contacts.find(x => x.id === id);
+  closeModal('ct-modal');
+  await openConvModal();
+  ctFillConvFromContact(c);
+}
+
+// ── Import ───────────────────────────────────────────────────────────────────
+function ctDetectField(header) {
+  const h = ctNorm(header);
+  for (const [f, names] of Object.entries(CT_HEADER_MAP)) if (names.includes(h)) return f;
+  return '';
+}
+async function ctImportFile(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+    // Header row = first row that has a recognisable "name" column (falls back to row 1)
+    let hr = aoa.findIndex(r => r.some(v => ctDetectField(v) === 'name'));
+    if (hr < 0) hr = 0;
+    const headers = (aoa[hr] || []).map(v => String(v || '').trim());
+    const rows = aoa.slice(hr + 1).filter(r => r.some(v => String(v).trim()));
+    const mapping = headers.map(ctDetectField);
+    _ctImport = { fileName: file.name, headers, rows, mapping };
+    ctImportAnalyze();
+    openModal('ct-import-modal');
+  } catch (e) {
+    alert(dt('Could not read this file: ', 'Não foi possível ler o arquivo: ') + e.message);
+  }
+}
+function ctImportSetMap(col, field) { _ctImport.mapping[col] = field; ctImportAnalyze(); }
+
+function ctImportAnalyze() {
+  const imp = _ctImport;
+  const recs = imp.rows.map(r => {
+    const o = {};
+    imp.mapping.forEach((f, i) => { if (f) { const v = String(r[i] ?? '').trim(); if (v) o[f] = o[f] ? o[f] + ' ' + v : v; } });
+    return o;
+  });
+  const idx = ctBuildIndex(contacts);
+  const a = { add: [], update: [], same: 0, maybe: [], inFile: 0, noName: 0 };
+  const touched = new Map();   // saved contact id → its pending update (so later rows for the same person only fill blanks)
+  recs.forEach(r => {
+    if (!r.name) { a.noName++; return; }
+    const m = ctFindMatch(r, idx);
+    if (!m) { r._isNew = true; a.add.push(r); ctIndexAdd(idx, r); return; }
+    const t = m.target;
+    if (t._isNew) {                                   // repeated inside this same file
+      if (m.type === 'same') { Object.assign(t, ctMergeFields(t, r, 'fill')); a.inFile++; }
+      else { r._isNew = true; a.add.push(r); ctIndexAdd(idx, r); }
+      return;
+    }
+    if (m.type === 'same') {
+      const prev = touched.get(t.id);
+      if (prev) {                                     // second row for the same saved person: fill blanks only
+        Object.assign(prev.changes, ctMergeFields({ ...t, ...prev.changes }, r, 'fill'));
+        if (!prev.listed && Object.keys(prev.changes).length) { prev.listed = true; a.update.push(prev); a.same--; }
+        a.inFile++;
+        return;
+      }
+      const changes = ctMergeFields(t, r);
+      const u = { target: t, changes, on: true, listed: Object.keys(changes).length > 0 };
+      touched.set(t.id, u);
+      if (u.listed) a.update.push(u);
+      else a.same++;
+    } else {
+      // Shared phone/email with a different name is often a club switchboard → default "add as new"
+      a.maybe.push({ target: t, row: r, reason: m.reason, choice: m.reason === 'similar' || m.reason === 'name' ? 'merge' : 'new' });
+    }
+  });
+  imp.analysis = a;
+  ctRenderImport();
+}
+
+function ctRenderImport() {
+  const imp = _ctImport, a = imp.analysis;
+  const pt = LANG.current === 'pt';
+  const fieldOpts = sel => `<option value="">${dt('— ignore —', '— ignorar —')}</option>` + CT_FIELDS.map(f => {
+    const col = CT_COLS.find(c => c.key === f); const lbl = col ? (pt ? col.pt : col.en) : (f === 'notes' ? dt('Notes', 'Observações') : f);
+    return `<option value="${f}"${f === sel ? ' selected' : ''}>${lbl}</option>`; }).join('');
+  const fmt = c => `<strong>${escHtml(c.name || '')}</strong>${c.role ? ' · ' + escHtml(c.role) : ''}${c.club ? ' · ' + escHtml(c.club) : ''}${c.country ? ' · ' + escHtml(c.country) : ''}` +
+    `<div style="font-size:11px;color:var(--muted)">${[c.phone1, c.phone2, c.email].filter(Boolean).map(escHtml).join(' · ') || '&nbsp;'}</div>`;
+  const chip = (n, label, color) => `<div style="flex:1;min-width:140px;background:${color}12;border:1px solid ${color}40;border-radius:10px;padding:10px 12px"><div style="font-size:22px;font-weight:800;color:${color}">${n}</div><div style="font-size:11px;font-weight:600;color:#475569">${label}</div></div>`;
+  const hasName = imp.mapping.includes('name');
+
+  let html = `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">📄 ${escHtml(imp.fileName)} · ${imp.rows.length} ${dt('rows', 'linhas')}</div>
+    <details ${hasName ? '' : 'open'} style="margin-bottom:14px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--navy)">${dt('Column matching', 'Correspondência de colunas')} ${hasName ? '✓' : '⚠️ ' + dt('choose the Name column', 'escolha a coluna Nome')}</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:8px">${imp.headers.map((h, i) =>
+        `<label style="font-size:11px;color:#475569">${escHtml(h || '(' + dt('column', 'coluna') + ' ' + (i + 1) + ')')}<select onchange="ctImportSetMap(${i}, this.value)" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:6px;font-size:12px">${fieldOpts(imp.mapping[i])}</select></label>`).join('')}</div></details>`;
+
+  if (!hasName) { document.getElementById('ct-import-body').innerHTML = html; document.getElementById('ct-import-go').disabled = true; return; }
+  document.getElementById('ct-import-go').disabled = false;
+
+  html += `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+    ${chip(a.add.length, dt('new contacts', 'contatos novos'), '#16a34a')}
+    ${chip(a.update.length, dt('existing — new info to update', 'já existem — com informação nova'), '#2563eb')}
+    ${chip(a.same, dt('already in the list, unchanged (skipped)', 'já na lista, sem mudança (ignorados)'), '#64748b')}
+    ${chip(a.maybe.length, dt('possible duplicates — please review', 'possíveis duplicados — revisar'), '#d97706')}
+  </div>`;
+  if (a.inFile) html += `<div style="font-size:12px;color:#475569;margin:-6px 0 12px">↺ ${a.inFile} ${dt('rows were repeated inside the file and were combined.', 'linhas repetidas dentro do arquivo foram combinadas.')}</div>`;
+  if (a.noName) html += `<div style="font-size:12px;color:#475569;margin:-6px 0 12px">${a.noName} ${dt('rows without a name were skipped.', 'linhas sem nome foram ignoradas.')}</div>`;
+
+  if (a.maybe.length) {
+    html += `<h3 style="font-size:13px;color:#b45309;margin:6px 0 8px">⚠️ ${dt('Possible duplicates', 'Possíveis duplicados')}</h3>
+      <div style="display:flex;gap:6px;margin-bottom:8px;font-size:11px">${dt('Set all:', 'Marcar todos:')}
+        <button class="btn btn-sm" onclick="ctImportAll('merge')">${dt('Same person', 'Mesma pessoa')}</button>
+        <button class="btn btn-sm" onclick="ctImportAll('new')">${dt('Different people', 'Pessoas diferentes')}</button>
+        <button class="btn btn-sm" onclick="ctImportAll('skip')">${dt('Skip', 'Ignorar')}</button></div>` +
+      a.maybe.map((m, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 210px;gap:12px;align-items:center;border:1px solid #fde68a;background:#fffbeb;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px">
+        <div><div style="font-size:10px;font-weight:700;color:#92400e">${dt('IN THE FILE', 'NO ARQUIVO')}</div>${fmt(m.row)}</div>
+        <div><div style="font-size:10px;font-weight:700;color:#92400e">${dt('ALREADY SAVED', 'JÁ SALVO')} · ${ctReason(m.reason)}</div>${fmt(m.target)}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">${[['merge', dt('Same person — update', 'Mesma pessoa — atualizar')], ['new', dt('Different person — add', 'Pessoa diferente — adicionar')], ['skip', dt('Skip this row', 'Ignorar esta linha')]].map(([v, l]) =>
+          `<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="radio" name="ctm-${i}" ${m.choice === v ? 'checked' : ''} onchange="_ctImport.analysis.maybe[${i}].choice='${v}';ctImportFoot()"> ${l}</label>`).join('')}</div>
+      </div>`).join('');
+  }
+  if (a.update.length) {
+    const fl = f => { const c = CT_COLS.find(x => x.key === f); return c ? (pt ? c.pt : c.en) : dt('Notes', 'Observações'); };
+    html += `<h3 style="font-size:13px;color:#1d4ed8;margin:16px 0 8px">↻ ${dt('Updates to existing contacts', 'Atualizações de contatos existentes')} <span style="font-weight:400;color:var(--muted);font-size:11px">${dt('(untick any you don\'t want)', '(desmarque o que não quiser)')}</span></h3>` +
+      a.update.slice(0, 300).map((u, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12px;cursor:pointer">
+        <input type="checkbox" ${u.on ? 'checked' : ''} onchange="_ctImport.analysis.update[${i}].on=this.checked;ctImportFoot()" style="margin-top:2px">
+        <div><strong>${escHtml(u.target.name)}</strong> — ${Object.entries(u.changes).map(([f, v]) => `${fl(f)}: <span style="color:#94a3b8;text-decoration:line-through">${escHtml(u.target[f] || '∅')}</span> → <span style="color:#1d4ed8">${escHtml(v || '∅')}</span>`).join(' · ')}</div></label>`).join('') +
+      (a.update.length > 300 ? `<div style="font-size:11px;color:var(--muted);padding:6px 0">+${a.update.length - 300} ${dt('more (all included)', 'mais (todos incluídos)')}</div>` : '');
+  }
+  if (a.add.length) {
+    html += `<details style="margin-top:16px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#15803d">✚ ${a.add.length} ${dt('new contacts', 'contatos novos')} — ${dt('show list', 'ver lista')}</summary>` +
+      a.add.slice(0, 200).map(r => `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #f1f5f9">${fmt(r)}</div>`).join('') +
+      (a.add.length > 200 ? `<div style="font-size:11px;color:var(--muted);padding:6px 0">+${a.add.length - 200} ${dt('more', 'mais')}</div>` : '') + `</details>`;
+  }
+  document.getElementById('ct-import-body').innerHTML = html;
+  ctImportFoot();
+}
+function ctImportAll(choice) { _ctImport.analysis.maybe.forEach(m => m.choice = choice); ctRenderImport(); }
+function ctImportPlan() {
+  const a = _ctImport.analysis;
+  const clean = r => { const o = {}; CT_FIELDS.forEach(f => { if (r[f]) o[f] = r[f]; }); return o; };
+  const add = a.add.map(clean).concat(a.maybe.filter(m => m.choice === 'new').map(m => clean(m.row)));
+  const updMap = new Map();
+  a.update.filter(u => u.on).forEach(u => updMap.set(u.target.id, { ...u.changes }));
+  a.maybe.filter(m => m.choice === 'merge').forEach(m => {
+    const base = { ...m.target, ...(updMap.get(m.target.id) || {}) };
+    updMap.set(m.target.id, { ...(updMap.get(m.target.id) || {}), ...ctMergeFields(base, m.row) });
+  });
+  const update = [...updMap.entries()].filter(([, ch]) => Object.keys(ch).length).map(([id, ch]) => ({ id, ...ch }));
+  return { add, update };
+}
+function ctImportFoot() {
+  const p = ctImportPlan();
+  document.getElementById('ct-import-foot').textContent =
+    dt(`Will add ${p.add.length} and update ${p.update.length} contacts.`, `Vai adicionar ${p.add.length} e atualizar ${p.update.length} contatos.`);
+}
+async function ctImportConfirm() {
+  const p = ctImportPlan();
+  if (!p.add.length && !p.update.length) { closeModal('ct-import-modal'); return; }
+  const btn = document.getElementById('ct-import-go');
+  btn.disabled = true; btn.textContent = dt('Importing…', 'Importando…');
+  try {
+    const r = await api.post('/api/contacts/bulk', p);
+    contacts = await api.get('/api/contacts');
+    closeModal('ct-import-modal');
+    ctPage = 0; renderContactsView(); updateStats();
+    alert(dt(`Done: ${r.added} added, ${r.updated} updated. You now have ${r.total} contacts.`, `Pronto: ${r.added} adicionados, ${r.updated} atualizados. Agora são ${r.total} contatos.`));
+  } catch (e) { alert(e.message); }
+  btn.disabled = false; applyDualLang(document.getElementById('ct-import-modal'));
+}
+
+// ── Duplicates already saved ─────────────────────────────────────────────────
+function ctFindDuplicates() {
+  const idx = ctBuildIndex(contacts);
+  const pairs = [], seen = new Set();
+  for (const c of contacts) {
+    const m = ctFindMatch(c, idx, c);
+    if (!m) continue;
+    const key = [c.id, m.target.id].sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ a: m.target, b: c, reason: m.reason, type: m.type });
+  }
+  pairs.sort((x, y) => (x.type === 'same' ? 0 : 1) - (y.type === 'same' ? 0 : 1));
+  window._ctPairs = pairs;
+  ctRenderDuplicates();
+  openModal('ct-dup-modal');
+}
+function ctRenderDuplicates() {
+  const pairs = window._ctPairs || [];
+  const card = (c, other, i, side) => `<div style="flex:1;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;background:#fff">
+      <div style="font-weight:700">${escHtml(c.name)}</div>
+      ${['role','club','league','country','phone1','phone2','email','tm'].map(f => c[f] ? `<div style="color:${other[f] && other[f] !== c[f] ? '#b45309' : '#475569'}">${escHtml(c[f])}</div>` : '').join('')}
+      <button class="btn btn-sm btn-primary" style="margin-top:6px" onclick="ctMergePair(${i}, '${side}')">${dt('Keep this one (merge)', 'Manter este (juntar)')}</button></div>`;
+  applyDualLang(document.getElementById('ct-dup-modal'));
+  document.getElementById('ct-dup-body').innerHTML = pairs.length
+    ? `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">${pairs.length} ${dt('pairs found. Merging keeps one contact, fills its blanks from the other and moves its history over.', 'pares encontrados. Juntar mantém um contato, completa os campos vazios com o outro e transfere o histórico.')}</div>` +
+      pairs.map((p, i) => `<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px;margin-bottom:10px">
+        <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">${ctReason(p.reason)}</div>
+        <div style="display:flex;gap:10px;align-items:stretch">${card(p.a, p.b, i, 'a')}${card(p.b, p.a, i, 'b')}
+          <div style="display:flex;align-items:center"><button class="btn btn-sm" onclick="ctNotDuplicate(${i})">${dt('Not duplicates', 'Não são duplicados')}</button></div></div></div>`).join('')
+    : `<div style="padding:30px;text-align:center;color:var(--muted)">✓ ${dt('No duplicates found.', 'Nenhum duplicado encontrado.')}</div>`;
+}
+async function ctMergePair(i, side) {
+  const p = window._ctPairs[i];
+  const keep = side === 'a' ? p.a : p.b, drop = side === 'a' ? p.b : p.a;
+  // keep's values win; blanks are filled from the other; phones from both are kept
+  const fields = {};
+  CT_FIELDS.forEach(f => { if (!keep[f] && drop[f]) fields[f] = drop[f]; });
+  Object.assign(fields, ctMergeFields({ ...keep, ...fields }, { phone1: keep.phone1, phone2: drop.phone1 || drop.phone2 }));
+  if (keep.notes && drop.notes && keep.notes !== drop.notes) fields.notes = keep.notes + '\n' + drop.notes;
+  try {
+    await api.post('/api/contacts/merge', { keepId: keep.id, removeId: drop.id, fields });
+    [contacts, conversations, pdpRequests, outreaches] = await Promise.all([api.get('/api/contacts'), api.get('/api/conversations'), api.get('/api/pdp-requests'), api.get('/api/outreaches')]);
+    window._ctPairs.splice(i, 1);
+    ctRenderDuplicates(); renderContactsView(); updateStats();
+  } catch (e) { alert(e.message); }
+}
+async function ctNotDuplicate(i) {
+  const p = window._ctPairs[i];
+  try {
+    await Promise.all([
+      api.put('/api/contacts/' + p.a.id, { notDup: [...new Set([...(p.a.notDup || []), p.b.id])] }),
+      api.put('/api/contacts/' + p.b.id, { notDup: [...new Set([...(p.b.notDup || []), p.a.id])] }),
+    ]);
+    p.a.notDup = [...(p.a.notDup || []), p.b.id];
+    p.b.notDup = [...(p.b.notDup || []), p.a.id];
+    window._ctPairs.splice(i, 1);
+    ctRenderDuplicates();
+  } catch (e) { alert(e.message); }
+}
+
+// ── Export (same columns as the import, so it can be edited in Excel and re-imported) ──
+function ctExport() {
+  const rows = ctFiltered().map(c => ({ Name: c.name || '', Role: c.role || '', Club: c.club || '', League: c.league || '', Country: c.country || '',
+    'Phone 1': c.phone1 || '', 'Phone 2': c.phone2 || '', Email: c.email || '', Transfermarkt: c.tm || '', Notes: c.notes || '' }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [28, 24, 26, 18, 14, 18, 18, 30, 40, 30].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Contacts');
+  XLSX.writeFile(wb, `SDV_Contacts_${dashTodayIso()}.xlsx`);
+}
+
+// ── Contact pickers used by conversations, requests and campaigns ────────────
+// One shared <datalist> with "Name — Club" entries; the chosen text is matched back to a contact.
+function ctFillDatalist() {
+  const dl = document.getElementById('ct-datalist');
+  if (!dl || dl.dataset.count === String(contacts.length)) return;
+  dl.innerHTML = contacts.map(c => `<option value="${escHtml(c.name + (c.club ? ' — ' + c.club : ''))}">`).join('');
+  dl.dataset.count = String(contacts.length);
+}
+function ctFromPickerText(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  return contacts.find(c => (c.name + (c.club ? ' — ' + c.club : '')) === t) || contacts.find(c => ctNorm(c.name) === ctNorm(t)) || null;
+}
+const ctPhoneOrEmail = c => [c.phone1, c.email].filter(Boolean).join(' · ');
+
+// Conversation form: picking a contact fills the name and selects (or adds) their club
+let _convContactId = '';
+function ctFillConvFromContact(c) {
+  if (!c) return;
+  _convContactId = c.id;
+  document.getElementById('conv-contact').value = c.name;
+  if (!c.club) return;
+  document.getElementById('conv-entity-type').value = 'club';
+  const sel = document.getElementById('conv-entity-id');
+  let opt = [...sel.options].find(o => ctNorm(o.textContent) === ctNorm(c.club));
+  if (!opt) { opt = new Option(c.club, 'ctclub:' + ctNorm(c.club).replace(/ /g, '-')); sel.add(opt, 0); }
+  sel.value = opt.value;
+}
+function convContactPicked(input) {
+  const c = ctFromPickerText(input.value);
+  if (c) ctFillConvFromContact(c); else _convContactId = '';
+}
+// Request form: picking a contact fills phone/email and the club (if empty)
+let _reqContactId = '';
+function reqContactPicked(input) {
+  const c = ctFromPickerText(input.value);
+  _reqContactId = c ? c.id : '';
+  if (!c) return;
+  input.value = c.name;
+  const info = document.getElementById('pdp-req-contact-info');
+  if (!info.value) info.value = ctPhoneOrEmail(c);
+  const club = document.getElementById('pdp-req-club');
+  if (!club.value && c.club) club.value = c.club;
+}
+// Campaigns: add everyone matching a country / role in one go
+function orAddByFilter() {
+  const country = document.getElementById('or-f-country').value;
+  const role = ctNorm(document.getElementById('or-f-role').value);
+  if (!country && !role) { alert(dt('Choose a country and/or type a role.', 'Escolha um país e/ou digite um cargo.')); return; }
+  const have = new Set(_orPendingContacts.map(x => x.contactId || x.id));
+  const found = contacts.filter(c => (!country || c.country === country) && (!role || ctNorm(c.role).includes(role)) && !have.has(c.id));
+  if (!found.length) { alert(dt('Nobody new matches.', 'Ninguém novo corresponde.')); return; }
+  if (found.length > 30 && !confirm(dt(`Add ${found.length} contacts to this campaign?`, `Adicionar ${found.length} contatos a esta campanha?`))) return;
+  found.forEach(c => _orPendingContacts.push({ id: c.id, contactId: c.id, name: c.name, org: c.club || c.role || '', done: false }));
+  orRenderContactList();
+}
+// Brazil Map club panel: contacts who work at this club
+function ctForClub(names) {
+  const keys = names.map(ctNorm).filter(k => k.length >= 4);
+  if (!keys.length) return [];
+  return contacts.filter(c => { const k = ctNorm(c.club); return k && keys.some(n => k === n || k.includes(n) || n.includes(k) && k.length >= 5); });
+}
 function openAddToDb() {
   _pdbEditingId = null;
   document.getElementById('pdb-modal-title').textContent = 'Add to Player Database';
@@ -7432,6 +8116,7 @@ function switchMainView(view) {
   const sqanEl   = document.getElementById('squad-analyses-view');
   const jogEl    = document.getElementById('jogadores-view');
   const perfEl   = document.getElementById('performance-view');
+  const ctEl     = document.getElementById('contacts-view');
   // 'pedidos' now lives inside Transfer Center as the Requests tab
   const effectiveView = view === 'pedidos' ? 'transfer-center' : view;
   homeEl.style.display    = effectiveView === 'home'             ? 'flex' : 'none';
@@ -7444,6 +8129,7 @@ function switchMainView(view) {
   sqanEl.style.display    = effectiveView === 'squad-analyses'   ? '' : 'none';
   jogEl.style.display     = effectiveView === 'jogadores'        ? '' : 'none';
   perfEl.style.display    = effectiveView === 'performance'      ? '' : 'none';
+  ctEl.style.display      = effectiveView === 'contacts'         ? '' : 'none';
   document.getElementById('btn-view-home').classList.toggle('active',             effectiveView === 'home');
   document.getElementById('btn-view-brazil').classList.toggle('active',           effectiveView === 'brazil');
   document.getElementById('btn-view-transfer-center').classList.toggle('active',  effectiveView === 'transfer-center');
@@ -7454,6 +8140,7 @@ function switchMainView(view) {
   document.getElementById('btn-view-squad-analyses').classList.toggle('active',   effectiveView === 'squad-analyses');
   document.getElementById('btn-view-jogadores').classList.toggle('active',        effectiveView === 'jogadores');
   document.getElementById('btn-view-performance').classList.toggle('active',      effectiveView === 'performance');
+  document.getElementById('btn-view-contacts').classList.toggle('active',         effectiveView === 'contacts');
   // If navigating to pedidos, open TC with the Requests tab active
   if (view === 'pedidos') {
     switchTcTab('requests');
@@ -7465,6 +8152,7 @@ function switchMainView(view) {
   if (view === 'pedidos')   { renderPedidos(); }
   if (view === 'player-db') { renderPlayerDb(); }
   if (view === 'jogadores') { renderJogadores(); }
+  if (view === 'contacts') { renderContactsView(); }
   if (view === 'performance') { perfInit(); } else { perfStopPolling(); }
   history.replaceState(null,'', view === 'pedidos' ? '?view=pedidos' : '/');
 }
@@ -8876,6 +9564,12 @@ function showBrazilClubDetail(id) {
         ${club.notes ? `<div style="background:#F8FAFC;border-radius:8px;padding:10px;margin-bottom:12px;font-size:12px;line-height:1.5">${escHtml(club.notes)}</div>` : ''}
         <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Staff</div>
         ${staffHTML()}
+        <div id="bz-club-contacts-box" style="margin-top:14px">${(() => {
+          const cs = ctForClub([club.name, club.shortName].filter(Boolean));
+          return `<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">${dt('Contacts', 'Contatos')} (${cs.length})</div>` +
+            (cs.length ? cs.slice(0, 15).map(c => `<div onclick="ctOpen('${c.id}')" style="cursor:pointer;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border-light)"><strong>${escHtml(c.name)}</strong>${c.role ? ' · <span style="color:var(--muted)">' + escHtml(c.role) + '</span>' : ''}${c.phone1 ? '<div style="font-size:11px;color:var(--muted)">' + escHtml(c.phone1) + '</div>' : ''}</div>`).join('')
+              : `<p style="font-size:12px;color:var(--muted);font-style:italic">${dt('No contacts at this club yet.', 'Nenhum contato deste clube ainda.')}</p>`);
+        })()}</div>
         <div id="bz-club-squad-box" style="margin-top:14px"></div>
       </div>
     </div>`;

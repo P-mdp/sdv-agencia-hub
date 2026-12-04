@@ -590,6 +590,52 @@ app.delete('/api/contacts/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// Excel import: add new contacts and update existing ones in one write
+// body: { add: [ {...contact} ], update: [ { id, ...changedFields } ] }
+const newContactId = () => 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+app.post('/api/contacts/bulk', (req, res) => {
+  const { add = [], update = [] } = req.body || {};
+  const list = readData('contacts');
+  const byId = new Map(list.map(c => [c.id, c]));
+  const now  = new Date().toISOString();
+  let updated = 0;
+  for (const u of update) {
+    const c = byId.get(u.id);
+    if (!c) continue;
+    Object.assign(c, u, { id: c.id, updatedAt: now });
+    updated++;
+  }
+  const added = add.map(c => ({ ...c, id: newContactId(), createdAt: now, updatedAt: now }));
+  list.push(...added);
+  writeData('contacts', list);
+  res.json({ added: added.length, updated, total: list.length });
+});
+
+app.post('/api/contacts/bulk-delete', (req, res) => {
+  const ids = new Set((req.body && req.body.ids) || []);
+  const list = readData('contacts');
+  const kept = list.filter(c => !ids.has(c.id));
+  writeData('contacts', kept);
+  res.json({ deleted: list.length - kept.length, total: kept.length });
+});
+
+// Merge two contacts: keep one (with the merged fields), delete the other and
+// re-point anything that referenced the removed one (conversations, requests, campaigns)
+app.post('/api/contacts/merge', (req, res) => {
+  const { keepId, removeId, fields = {} } = req.body || {};
+  if (!keepId || !removeId || keepId === removeId) return res.status(400).json({ error: 'keepId and removeId required' });
+  const list = readData('contacts');
+  const keep = list.find(c => c.id === keepId);
+  if (!keep) return res.status(404).json({ error: 'Contact not found' });
+  Object.assign(keep, fields, { id: keepId, updatedAt: new Date().toISOString() });
+  writeData('contacts', list.filter(c => c.id !== removeId));
+  const repoint = (file, fix) => { const l = readData(file); let ch = false; l.forEach(x => { if (fix(x)) ch = true; }); if (ch) writeData(file, l); };
+  repoint('conversations', x => x.contactId === removeId ? (x.contactId = keepId, true) : false);
+  repoint('pdp_requests',  x => x.contactId === removeId ? (x.contactId = keepId, true) : false);
+  repoint('outreaches',    o => { let ch = false; (o.contacts || []).forEach(c => { if (c.contactId === removeId) { c.contactId = keepId; ch = true; } }); return ch; });
+  res.json(keep);
+});
+
 // ── Parceiros ─────────────────────────────────────────────────────────────────
 app.get('/api/parceiros', (req, res) => res.json(readData('parceiros')));
 
@@ -878,6 +924,7 @@ app.post('/api/conversations', express.json(), (req, res) => {
     entityId:   req.body.entityId   || '',
     entityName: req.body.entityName || '',
     contactName: req.body.contactName || '',
+    contactId:  req.body.contactId  || '',
     date:       req.body.date       || new Date().toISOString().slice(0,10),
     notes:      req.body.notes      || '',
     createdAt:  Date.now(),
