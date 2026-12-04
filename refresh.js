@@ -23,6 +23,7 @@
 const TZ              = 'America/Sao_Paulo';
 const MAX_RUN_MS      = (4 * 60 + 50) * 60 * 1000;   // 4h50
 const SKIP_IF_NEWER_MS = 3 * 24 * 3600 * 1000;       // skip items refreshed in the last 3 days
+const CONTACT_SKIP_MS  = 14 * 24 * 3600 * 1000;      // contacts: re-check every 2 weeks (they rotate through the weekly runs)
 const PAUSE_MIN_MS    = 3000, PAUSE_MAX_MS = 5000;   // pause between TM requests
 const AUTO_WEEKDAY    = 1;                           // Monday
 const AUTO_HOUR       = 3;                           // 03:00 local
@@ -65,6 +66,72 @@ module.exports = function setupRefresh(app, deps) {
     if (isNaN(n)) return null;
     const u = (m[2] || '').toLowerCase();
     return u === 'bn' ? n * 1e9 : (u === 'm' || u.startsWith('mio')) ? n * 1e6 : (u === 'k' || u.startsWith('th') || u.startsWith('tsd')) ? n * 1e3 : n;
+  }
+
+  // Contact profile links: /profil/trainer/ID, /profil/mitarbeiter/ID (staff), /profil/spieler/ID, /profil/berater/ID
+  function tmPersonRef(link) {
+    const m = String(link || '').match(/transfermarkt\.[a-z.]+\/([^/]+)\/[^/]+\/(trainer|mitarbeiter|spieler|berater)\/(\d+)/i);
+    return m ? { slug: m[1], type: m[2].toLowerCase(), id: m[3], key: m[2].toLowerCase() + ':' + m[3] } : null;
+  }
+
+  // ── Contact (staff) profile parser ──────────────────────────────────────────
+  // Rules (from SDV): staff profiles are /profil/trainer/ID whatever the job. In the page
+  // header the order is always:  Current Club  →  Current Role  →  Current League
+  //   e.g. [Antequera CF]  Sporting Director  [Primera Federación - Gr. II]
+  // "Without Club": [Without Club]  Last position: Sporting Director  [Manchester City]
+  //   → role = text after "Last position:", club / league / country left EMPTY
+  //   (the club link after it is the former club — ignored).
+  // Country: intentionally left empty for now (to be handled by a separate function later).
+  function parseTmPerson(html, type) {
+    const clean = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+      .replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    const empty = { role: '', club: '', league: '', country: '', withoutClub: false, found: {} };
+
+    // Header block only (the rest of the page lists past clubs/stations, which must be ignored)
+    const hs = html.search(/<header[^>]*data-header|class="data-header/);
+    if (hs < 0) return empty;
+    const he = html.indexOf('</header>', hs);
+    const header = html.slice(hs, he > hs ? he : hs + 12000);
+
+    // Anchors in order, with their position, href and visible text
+    const anchors = [];
+    const re = /<a\b([^>]*)>([\s\S]*?)<\/a>/g;
+    let m;
+    while ((m = re.exec(header))) {
+      const href = (m[1].match(/href="([^"]*)"/) || [])[1] || '';
+      const title = (m[1].match(/title="([^"]*)"/) || [])[1] || '';
+      anchors.push({ start: m.index, end: m.index + m[0].length, href, text: clean(m[2]) || clean(title), title: clean(title) });
+    }
+    const isClubLink    = a => /\/startseite\/verein\/\d+|\/verein\/\d+/.test(a.href);
+    const isNoClubLink  = a => /verfuegbaretrainer|vereinslos|without-club|ohne-verein/i.test(a.href) ||
+                               /^(without club|vereinslos|sem clube|sin club|sans club)$/i.test(a.text);
+    const isLeagueLink  = a => /\/wettbewerb\//.test(a.href);
+
+    // Current club = the first club (or "Without Club") link in the header's club area.
+    // Prefer the link inside the data-header__club element when TM marks it.
+    const clubSpan = header.search(/class="[^"]*data-header__club[^"]*"/);
+    let ci = anchors.findIndex(a => (clubSpan < 0 || a.start > clubSpan) && (isClubLink(a) || isNoClubLink(a)));
+    if (ci < 0) ci = anchors.findIndex(a => isClubLink(a) || isNoClubLink(a));
+    if (ci < 0) return empty;
+    const clubA = anchors[ci];
+    const withoutClub = isNoClubLink(clubA);
+
+    // Role = plain text between the club link and the next link
+    const next = anchors[ci + 1];
+    const between = header.slice(clubA.end, next ? next.start : clubA.end + 1500);
+    let role = clean(between)
+      .replace(/^(last position|current position|position|letzte position|aktuelle position|função|cargo|último cargo)\s*:\s*/i, '')
+      .replace(/\s*(since|seit|desde|appointed|contract|in charge)\b.*$/i, '')
+      .replace(/^[\s:·|\-–]+|[\s:·|\-–]+$/g, '');
+    if (role.length > 80) role = role.slice(0, 80).trim();
+
+    // League = the next link, only if it is a competition (on "Without Club" pages it is the former club)
+    const league = (!withoutClub && next && isLeagueLink(next)) ? (next.text || next.title) : '';
+    const club = withoutClub ? '' : (clubA.text || clubA.title);
+
+    if (type === 'spieler') role = role ? role : 'Player';   // players are not the focus of this list
+    return { role, club, league, country: '', withoutClub,
+             found: { role: !!role, club: !!club || withoutClub, league: !!league } };
   }
 
   // ── Per-player performance page parser (leistungsdaten/spieler/ID) ─────────
@@ -188,7 +255,7 @@ module.exports = function setupRefresh(app, deps) {
   }
 
   // ── Build the work list (deduplicated) ─────────────────────────────────────
-  function buildQueue(force) {
+  function buildQueue(force, scope = 'all') {
     const store   = readObj('tm_store', { players: {}, clubs: {} });
     const fresh   = iso => !force && iso && (Date.now() - new Date(iso).getTime()) < SKIP_IF_NEWER_MS;
     const queue   = [];
@@ -208,6 +275,23 @@ module.exports = function setupRefresh(app, deps) {
       items.sort((a, b) => a.last.localeCompare(b.last));   // stalest first
       queue.push(...items);
     };
+
+    // Contacts with a TM link — last in the weekly run (lots of them, so they rotate:
+    // each contact is re-checked every ~2 weeks, stalest first)
+    const addContacts = () => {
+      const seen = new Set(), items = [];
+      for (const c of readData('contacts')) {
+        const ref = tmPersonRef(c.tm);
+        if (!ref || seen.has(ref.key)) continue;
+        seen.add(ref.key);
+        const last = (store.people || {})[ref.key]?.updatedAt;
+        if (!force && last && (Date.now() - new Date(last).getTime()) < CONTACT_SKIP_MS) { skipped++; continue; }
+        items.push({ type: 'contact', ref, name: c.name, last: last || '' });
+      }
+      items.sort((a, b) => a.last.localeCompare(b.last));
+      queue.push(...items);
+    };
+    if (scope === 'contacts') { addContacts(); return { queue, skipped }; }
 
     // 1. Players (Jogadores) — most important
     addPlayers(readData('jogadores'), 'jogadores');
@@ -244,19 +328,22 @@ module.exports = function setupRefresh(app, deps) {
     // 4. Player Database (players already done above are skipped by seenPlayer)
     addPlayers(readData('player_db'), 'player_db');
 
+    // 5. Contacts (whatever time is left)
+    addContacts();
+
     return { queue, skipped };
   }
 
   // ── One run ────────────────────────────────────────────────────────────────
-  async function runRefresh(trigger, { force = false } = {}) {
+  async function runRefresh(trigger, { force = false, scope = 'all' } = {}) {
     if (state.status === 'running') return false;
     stopRequested = false;
     const started = Date.now();
     const deadline = started + MAX_RUN_MS;
-    const { queue, skipped } = buildQueue(force);
+    const { queue, skipped } = buildQueue(force, scope);
     state = { ...defaultState(), lastAutoRunDate: state.lastAutoRunDate,
-      status: 'running', runId: 'run-' + started, trigger, startedAt: nowIso(), total: queue.length,
-      counts: { players: 0, clubs: 0, errors: 0, skipped, requests: 0, cached: 0 }, deadlineAt: new Date(deadline).toISOString() };
+      status: 'running', runId: 'run-' + started, trigger, scope, startedAt: nowIso(), total: queue.length,
+      counts: { players: 0, clubs: 0, contacts: 0, contactChanges: 0, errors: 0, skipped, requests: 0, cached: 0 }, deadlineAt: new Date(deadline).toISOString() };
     if (trigger === 'auto') state.lastAutoRunDate = localParts().date;
     saveState();
 
@@ -297,12 +384,13 @@ module.exports = function setupRefresh(app, deps) {
     for (let i = 0; i < queue.length; i++) {
       const item = queue[i];
       if (stopRequested || outOfTime()) { stoppedEarly = true; break; }
-      state.phase   = { jogadores: 'Players', player_db: 'Player Database' }[item.group] || (item.type === 'sqan-club' ? 'Squad Analyses' : 'Brazil Map clubs');
+      state.phase   = { jogadores: 'Players', player_db: 'Player Database' }[item.group] || { 'sqan-club': 'Squad Analyses', club: 'Brazil Map clubs', contact: 'Contacts' }[item.type];
       state.current = item.name;
       saveState();
       try {
         if (item.type === 'player')    { await refreshPlayer(item, tmFetch); state.counts.players++; }
         else if (item.type === 'club') { await refreshBrazilClub(item, tmFetch); state.counts.clubs++; }
+        else if (item.type === 'contact') { await refreshContact(item, tmFetch); state.counts.contacts++; }
         else                           { await refreshSqanClub(item, tmFetch, ssFetch); state.counts.clubs++; }
       } catch (err) {
         if (err instanceof StopRun) { stoppedEarly = true; break; }
@@ -325,7 +413,7 @@ module.exports = function setupRefresh(app, deps) {
     }
     saveState();
     const runs = readData('refresh_runs');
-    runs.unshift({ runId: state.runId, trigger, startedAt: state.startedAt, finishedAt: state.finishedAt,
+    runs.unshift({ runId: state.runId, trigger, scope, startedAt: state.startedAt, finishedAt: state.finishedAt,
       done: state.done, total: state.total, counts: state.counts, message: state.message, errors: state.errors.slice(-10) });
     writeData('refresh_runs', runs.slice(0, 20));
     return true;
@@ -381,6 +469,42 @@ module.exports = function setupRefresh(app, deps) {
       }
       if (changed) writeData(file, list);
     }
+  }
+
+  // ── Refresh one contact from their TM profile ───────────────────────────────
+  // Updates role / club / league / country (never name, phone or email) and keeps a
+  // small log of what changed, so you can see who moved.
+  async function refreshContact(item, tmFetch) {
+    const { slug, type, id, key } = item.ref;
+    const html = await tmFetch(`${TM}/${slug}/profil/${type}/${id}`);
+    const p = parseTmPerson(html, type);
+    const store = readObj('tm_store', { players: {}, clubs: {} });
+    store.people = store.people || {};
+    store.people[key] = { key, name: item.name, ...p, updatedAt: nowIso() };
+    writeData('tm_store', store);
+
+    const list = readData('contacts');
+    const today = localParts().date;
+    let changed = false;
+    for (const c of list) {
+      const r = tmPersonRef(c.tm);
+      if (!r || r.key !== key) continue;
+      // Without Club → club / league / country are cleared. Otherwise only fields found on the page are written.
+      // Country is not written for now (handled later by a separate function).
+      const fields = p.withoutClub ? ['role', 'club', 'league', 'country'] : ['role', 'club', 'league'];
+      for (const f of fields) {
+        const v = p[f] || '';
+        if (!p.withoutClub && !v) continue;               // not found → keep what we have
+        if (p.withoutClub && f === 'role' && !v) continue;
+        if (String(c[f] || '').trim() === v) continue;
+        c.tmChanges = [...(c.tmChanges || []), { d: today, field: f, from: c[f] || '', to: v }].slice(-20);
+        c[f] = v;
+        state.counts.contactChanges = (state.counts.contactChanges || 0) + 1;
+      }
+      c.tmCheckedAt = nowIso();
+      changed = true;
+    }
+    if (changed) writeData('contacts', list);
   }
 
   // ── Refresh one Brazil Map club (team performance page = squad + stats) ────
@@ -448,13 +572,15 @@ module.exports = function setupRefresh(app, deps) {
     const store = readObj('tm_store', { players: {}, clubs: {} });
     res.json({ ...state, nextAutoRun: nextAutoRun(), runs: readData('refresh_runs').slice(0, 5),
       storeCounts: { players: Object.keys(store.players).length, clubs: Object.keys(store.clubs).length },
-      plan: (() => { const { queue, skipped } = buildQueue(false); return { toDo: queue.length, skipped, estMinutes: Math.round(queue.reduce((s, q) => s + (q.type === 'club' ? 1 : 2), 0) * 9 / 60) }; })() });
+      plan: (() => { const { queue, skipped } = buildQueue(false); return { toDo: queue.length, skipped, estMinutes: Math.round(queue.reduce((s, q) => s + (q.type === 'club' || q.type === 'contact' ? 1 : 2), 0) * 9 / 60) }; })(),
+      contactPlan: (() => { const { queue, skipped } = buildQueue(false, 'contacts'); return { toDo: queue.length, skipped, withLink: queue.length + skipped, estMinutes: Math.round(queue.length * 9 / 60) }; })() });
   });
 
   app.post('/api/refresh/start', (req, res) => {
     if (state.status === 'running') return res.status(409).json({ error: 'A refresh is already running.' });
     const force = !!(req.body && req.body.force);
-    runRefresh('manual', { force }).catch(e => { logError('run', e); state.status = 'idle'; saveState(); });
+    const scope = req.body && req.body.scope === 'contacts' ? 'contacts' : 'all';
+    runRefresh('manual', { force, scope }).catch(e => { logError('run', e); state.status = 'idle'; saveState(); });
     res.json({ ok: true });
   });
 
@@ -511,5 +637,18 @@ module.exports = function setupRefresh(app, deps) {
     } catch (err) { res.status(502).json({ error: err.message }); }
   });
 
-  return { runRefresh, parseTmPlayerPerf, buildQueue };
+  // Diagnostic: fetch + parse one contact profile (1 TM request). Also returns the page's header
+  // section so the parser can be checked against the real layout.
+  app.get('/api/refresh/test-contact', async (req, res) => {
+    const ref = tmPersonRef(req.query.url);
+    if (!ref) return res.status(400).json({ error: 'Pass ?url=<TM trainer/staff/player profile link>' });
+    try {
+      const html = await fetchTmPagePython(`${TM}/${ref.slug}/profil/${ref.type}/${ref.id}`);
+      const start = html.indexOf('data-header');
+      res.json({ ref, parsed: parseTmPerson(html, ref.type), blocked: isBlocked(html), length: html.length,
+                 header: start >= 0 ? html.slice(Math.max(0, start - 200), start + 7000) : html.slice(0, 3000) });
+    } catch (err) { res.status(502).json({ error: err.message }); }
+  });
+
+  return { runRefresh, parseTmPlayerPerf, parseTmPerson, buildQueue };
 };

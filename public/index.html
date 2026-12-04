@@ -353,8 +353,9 @@
   .card-body{padding:10px 14px;min-height:120px;}
   .card-tags{padding:12px 18px 4px;display:flex;flex-wrap:wrap;gap:5px;min-height:36px;max-height:36px;overflow:hidden;}
   /* Language toggle */
-  .lang-toggle{position:fixed;bottom:20px;right:20px;z-index:900;display:flex;background:white;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden;border:1px solid var(--border);}
-  .lang-btn{padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;}
+  /* Language switch: slim vertical tab on the right edge, bottom corner (stays clear of page buttons) */
+  .lang-toggle{position:fixed;bottom:16px;right:0;z-index:900;display:flex;flex-direction:column;width:30px;background:white;border-radius:8px 0 0 8px;box-shadow:-1px 1px 6px rgba(0,0,0,.15);overflow:hidden;border:1px solid var(--border);border-right:none;}
+  .lang-btn{padding:6px 0;width:100%;font-size:10.5px;font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;}
   .lang-btn.active{background:var(--navy);color:white;}
 
   /* ── Transfer Center ─────────────────────────────────────────────────────── */
@@ -773,7 +774,7 @@
 
 <!-- Outreach Campaign Modal -->
 <div class="modal-overlay" id="outreach-modal">
-  <div class="modal" style="max-width:580px">
+  <div class="modal" style="max-width:760px">
     <div class="modal-header"><h2 id="outreach-modal-title">New Outreach</h2><button class="modal-close" onclick="closeModal('outreach-modal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
@@ -787,11 +788,21 @@
           <input type="text" id="or-contact-picker" list="ct-datalist" data-en-ph="Search your contacts…" data-pt-ph="Buscar nos seus contatos…" placeholder="Search your contacts…" style="flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px" onkeydown="if(event.key==='Enter')orPickContact()">
           <button onclick="orPickContact()" style="background:#3b82f6;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;cursor:pointer" data-en="Add" data-pt="Adicionar">Add</button>
         </div>
-        <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
-          <span style="font-size:11px;color:#64748b" data-en="Add a group:" data-pt="Adicionar um grupo:">Add a group:</span>
-          <select id="or-f-country" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"></select>
-          <input type="text" id="or-f-role" data-en-ph="role contains… (e.g. Sporting Director)" data-pt-ph="cargo contém… (ex.: Sporting Director)" placeholder="role contains… (e.g. Sporting Director)" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
-          <button onclick="orAddByFilter()" style="background:#0f1f3d;color:#fff;border:none;border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer" data-en="Add all" data-pt="Adicionar todos">Add all</button>
+        <!-- Filter your contacts (like filtering the Excel) and tick who to add -->
+        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:12px;background:#f8fafc">
+          <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:6px" data-en="Filter your contacts" data-pt="Filtrar seus contatos">Filter your contacts</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+            <select id="or-f-country" onchange="orFilterLeagues();orFilterRender()" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"></select>
+            <select id="or-f-league" onchange="orFilterRender()" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"></select>
+            <input type="text" id="or-f-role" oninput="orFilterRender()" data-en-ph="Role contains… (e.g. Sporting Director)" data-pt-ph="Cargo contém… (ex.: Sporting Director)" placeholder="Role contains…" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
+            <input type="text" id="or-f-text" oninput="orFilterRender()" data-en-ph="Name or club…" data-pt-ph="Nome ou clube…" placeholder="Name or club…" style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#475569;cursor:pointer;text-transform:none;letter-spacing:normal;font-weight:600;margin:0">
+              <input type="checkbox" id="or-f-all" onchange="orFilterToggleAll(this.checked)"> <span id="or-f-count"></span></label>
+            <button onclick="orAddSelected()" id="or-f-add" style="margin-left:auto;background:#0f1f3d;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;cursor:pointer;font-weight:600"></button>
+          </div>
+          <div id="or-f-results" style="max-height:230px;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px"></div>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px">
           <input type="text" id="or-manual-name" placeholder="Or type a name manually..." data-en-ph="Or type a name manually..." data-pt-ph="Ou digite um nome..." style="flex:1;padding:7px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:12px">
@@ -811,17 +822,17 @@
 <!-- Outreach Contact Done Modal -->
 <div class="modal-overlay" id="outreach-done-modal">
   <div class="modal" style="max-width:440px">
-    <div class="modal-header"><h2>Log Conversation</h2><button class="modal-close" onclick="closeModal('outreach-done-modal')">✕</button></div>
+    <div class="modal-header"><h2 data-en="Log Conversation" data-pt="Registrar Conversa">Log Conversation</h2><button class="modal-close" onclick="closeModal('outreach-done-modal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
         <div class="form-group full"><label id="or-done-contact-label" style="font-weight:700;font-size:14px;color:#0f1f3d"></label></div>
-        <div class="form-group"><label>Date of conversation</label><input type="date" id="or-done-date"></div>
-        <div class="form-group full"><label>Notes</label><textarea id="or-done-notes" rows="4" placeholder="What was discussed, outcome, next steps..."></textarea></div>
+        <div class="form-group"><label data-en="Date of conversation" data-pt="Data da conversa">Date of conversation</label><input type="date" id="or-done-date"></div>
+        <div class="form-group full"><label data-en="Notes" data-pt="Observações">Notes</label><textarea id="or-done-notes" rows="4" placeholder="What was discussed, outcome, next steps..." data-en-ph="What was discussed, outcome, next steps..." data-pt-ph="O que foi conversado, resultado, próximos passos..."></textarea></div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn" style="background:#F1F5F9;color:#374151" onclick="closeModal('outreach-done-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveOutreachDone()">Mark Done &amp; Save</button>
+      <button class="btn" style="background:#F1F5F9;color:#374151" onclick="closeModal('outreach-done-modal')" data-en="Cancel" data-pt="Cancelar">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOutreachDone()" data-en="Mark Done &amp; Save" data-pt="Marcar Feito e Salvar">Mark Done &amp; Save</button>
     </div>
   </div>
 </div>
@@ -2010,9 +2021,11 @@
     <input type="file" id="ct-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="ctImportFile(this)">
     <button class="btn" onclick="ctFindDuplicates()" data-en="🔍 Find duplicates" data-pt="🔍 Procurar duplicados">🔍 Find duplicates</button>
     <button class="btn" onclick="ctExport()" data-en="⬇ Export" data-pt="⬇ Exportar">⬇ Export</button>
+    <button class="btn" id="ct-tm-btn" onclick="ctTmRefresh()" data-en="🔄 Update from TM" data-pt="🔄 Atualizar do TM">🔄 Update from TM</button>
     <button class="btn btn-primary" onclick="ctOpen()" data-en="+ New contact" data-pt="+ Novo contato">+ New contact</button>
   </div>
-  <div style="padding:16px 32px 24px;overflow-x:auto">
+  <div id="ct-tm-status" style="display:none;margin:12px 32px 0;padding:10px 14px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1e3a8a"></div>
+  <div style="padding:16px 46px 24px 32px;overflow-x:auto">
     <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.08)">
       <thead id="ct-thead"></thead>
       <tbody id="ct-tbody"></tbody>
@@ -4003,7 +4016,7 @@ function renderDashOutreaches() {
               ${c.done ? `<div style="text-align:right;flex-shrink:0">
                 <div style="font-size:10px;color:#10b981;font-weight:700">✓ ${dt('Done','Feito')} ${c.doneDate||''}</div>
                 ${daysSince !== null ? `<div style="font-size:10px;color:${daysSince>30?'#ef4444':daysSince>14?'#d97706':'#94a3b8'}">${dt(daysSince+'d ago','há '+daysSince+'d')}</div>` : ''}
-              </div>` : `<button onclick="orOpenDone('${o.id}','${c.id}','${c.name.replace(/'/g,"&#39;")}')" style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;flex-shrink:0">Log call</button>`}
+              </div>` : `<button onclick="orOpenDone('${o.id}','${c.id}','${c.name.replace(/'/g,"&#39;")}')" style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;flex-shrink:0">${dt('Log call','Registrar')}</button>`}
             </div>`;
           }).join('')
         }
@@ -4035,10 +4048,9 @@ function openOutreachModal(id) {
   // Populate contact picker
   document.getElementById('or-contact-picker').value = '';
   ctFillDatalist();
-  const countries = [...new Set(contacts.map(c => c.country).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  document.getElementById('or-f-country').innerHTML = `<option value="">${dt('Any country', 'Qualquer país')}</option>` + countries.map(c => `<option>${escHtml(c)}</option>`).join('');
-  document.getElementById('or-f-role').value = '';
+
   orRenderContactList();
+  orFilterInit();
   openModal('outreach-modal');
 }
 
@@ -4053,7 +4065,7 @@ function orRenderContactList() {
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f8fafc;border-radius:7px">
       <div style="flex:1;font-size:12px;font-weight:600;color:#374151">${c.name}${c.org?` <span style="color:#94a3b8;font-weight:400">· ${c.org}</span>`:''}</div>
       ${c.done ? '<span style="font-size:10px;color:#10b981;font-weight:700">✓ done</span>' : ''}
-      <button onclick="_orPendingContacts.splice(${i},1);orRenderContactList()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px">✕</button>
+      <button onclick="_orPendingContacts.splice(${i},1);orRenderContactList();orFilterRender()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px">✕</button>
     </div>`).join('');
 }
 
@@ -4066,6 +4078,7 @@ function orPickContact() {
   _orPendingContacts.push({ id: cid, contactId: cid, name: c.name, org: c.club||c.role||'', done: false });
   picker.value = '';
   orRenderContactList();
+  orFilterRender();
 }
 
 function orAddManual() {
@@ -4121,6 +4134,7 @@ function orOpenDone(outreachId, contactId, contactName) {
   _orDoneCtx = { outreachId, contactId };
   document.getElementById('or-done-contact-label').textContent = contactName;
   document.getElementById('or-done-date').value = dashTodayIso();
+  applyDualLang(document.getElementById('outreach-done-modal'));
   document.getElementById('or-done-notes').value = '';
   openModal('outreach-done-modal');
 }
@@ -6904,7 +6918,7 @@ function ctOpen(id) {
   CT_FIELDS.forEach(f => { document.getElementById('ct-f-' + f).value = c ? (c[f] || '') : ''; });
   document.getElementById('ct-modal-title').textContent = c ? c.name : dt('New contact', 'Novo contato');
   document.getElementById('ct-delete-btn').style.display = c ? '' : 'none';
-  document.getElementById('ct-history').innerHTML = c ? ctHistoryHtml(c) : '';
+  document.getElementById('ct-history').innerHTML = c ? ctTmInfoHtml(c) + ctHistoryHtml(c) : '';
   applyDualLang(document.getElementById('ct-modal'));
   dashFillClubDatalist();
   openModal('ct-modal');
@@ -7209,6 +7223,60 @@ function ctExport() {
   XLSX.writeFile(wb, `SDV_Contacts_${dashTodayIso()}.xlsx`);
 }
 
+// ── Update contacts from their Transfermarkt profiles (runs on the server) ──
+let _ctTmTimer = null;
+async function ctTmRefresh() {
+  let st;
+  try { st = await api.get('/api/refresh/status'); } catch (e) { alert(e.message); return; }
+  if (st.status === 'running') { alert(dt('A refresh is already running — see its progress here or in Performance.', 'Já há uma atualização em andamento — acompanhe aqui ou em Desempenho.')); return ctTmPoll(); }
+  const cp = st.contactPlan || {};
+  if (!cp.withLink) { alert(dt('No contacts have a Transfermarkt link yet.', 'Nenhum contato tem link do Transfermarkt ainda.')); return; }
+  const force = !cp.toDo;
+  const msg = force
+    ? dt(`All ${cp.withLink} contacts with a TM link were checked in the last 2 weeks. Check them all again? (≈ ${_perfDur(cp.withLink * 9000)})`,
+         `Todos os ${cp.withLink} contatos com link do TM foram verificados nas últimas 2 semanas. Verificar todos de novo? (≈ ${_perfDur(cp.withLink * 9000)})`)
+    : dt(`Check ${cp.toDo} contacts on Transfermarkt (≈ ${_perfDur(cp.estMinutes * 60000)})? It runs on the server — you can close the browser.`,
+         `Verificar ${cp.toDo} contatos no Transfermarkt (≈ ${_perfDur(cp.estMinutes * 60000)})? Roda no servidor — pode fechar o navegador.`);
+  if (!confirm(msg)) return;
+  try { await api.post('/api/refresh/start', { scope: 'contacts', force }); } catch (e) { alert(e.message); return; }
+  setTimeout(ctTmPoll, 800);
+}
+async function ctTmPoll() {
+  clearTimeout(_ctTmTimer);
+  if (currentMainView !== 'contacts') return;
+  let st; try { st = await api.get('/api/refresh/status'); } catch (e) { return; }
+  const box = document.getElementById('ct-tm-status');
+  const running = st.status === 'running';
+  if (running) {
+    const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    box.style.display = '';
+    box.innerHTML = `🔄 <strong>${dt('Updating from Transfermarkt', 'Atualizando do Transfermarkt')}</strong> — ${st.phase || ''} · ${st.done}/${st.total} (${pct}%)` +
+      `${st.counts.contactChanges ? ' · ' + st.counts.contactChanges + ' ' + dt('changes found', 'mudanças encontradas') : ''}` +
+      ` <button class="btn btn-sm" style="margin-left:10px" onclick="perfStopRefresh().then(ctTmPoll)">■ ${dt('Stop', 'Parar')}</button>`;
+    document.getElementById('ct-tm-btn').disabled = true;
+    _ctTmTimer = setTimeout(ctTmPoll, 5000);
+    window._ctTmWasRunning = true;
+  } else {
+    document.getElementById('ct-tm-btn').disabled = false;
+    const r = (st.runs || [])[0];
+    if (window._ctTmWasRunning && r) {       // just finished: reload contacts and say what changed
+      window._ctTmWasRunning = false;
+      contacts = await api.get('/api/contacts');
+      renderContactsView();
+      box.style.display = '';
+      box.innerHTML = `✓ ${dt('Transfermarkt update finished', 'Atualização do Transfermarkt concluída')}: ${r.counts.contacts || 0} ${dt('contacts checked', 'contatos verificados')}, ${r.counts.contactChanges || 0} ${dt('changes', 'mudanças')}. ${escHtml(r.message || '')}`;
+    }
+  }
+}
+function ctTmInfoHtml(c) {
+  if (!c.tm) return '';
+  const ch = (c.tmChanges || []).slice(-6).reverse();
+  const fl = f => ({ role: dt('Role', 'Cargo'), club: dt('Club', 'Clube'), league: dt('League', 'Liga'), country: dt('Country', 'País') })[f] || f;
+  return `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Transfermarkt: ${c.tmCheckedAt
+      ? dt('last checked ', 'verificado em ') + new Date(c.tmCheckedAt).toLocaleDateString(dtLocale()) : dt('not checked yet', 'ainda não verificado')}</div>` +
+    (ch.length ? `<div style="font-size:12px;margin-bottom:8px">${ch.map(x => `<div>• ${escHtml(ptFmtDate(x.d))} — ${fl(x.field)}: <span style="color:#94a3b8;text-decoration:line-through">${escHtml(x.from || '∅')}</span> → <strong>${escHtml(x.to || '∅')}</strong></div>`).join('')}</div>` : '');
+}
+
 // ── Contact pickers used by conversations, requests and campaigns ────────────
 // One shared <datalist> with "Name — Club" entries; the chosen text is matched back to a contact.
 function ctFillDatalist() {
@@ -7253,17 +7321,75 @@ function reqContactPicked(input) {
   const club = document.getElementById('pdp-req-club');
   if (!club.value && c.club) club.value = c.club;
 }
-// Campaigns: add everyone matching a country / role in one go
-function orAddByFilter() {
+// Campaigns: filter contacts by country / league / role / text, tick the ones to add
+const _orSel = new Set();
+function orFilterInit() {
+  _orSel.clear();
+  const countries = [...new Set(contacts.map(c => c.country).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  document.getElementById('or-f-country').innerHTML = `<option value="">${dt('All countries', 'Todos os países')}</option>` + countries.map(c => `<option>${escHtml(c)}</option>`).join('');
+  document.getElementById('or-f-role').value = '';
+  document.getElementById('or-f-text').value = '';
+  orFilterLeagues();
+  orFilterRender();
+}
+function orFilterLeagues() {
   const country = document.getElementById('or-f-country').value;
-  const role = ctNorm(document.getElementById('or-f-role').value);
-  if (!country && !role) { alert(dt('Choose a country and/or type a role.', 'Escolha um país e/ou digite um cargo.')); return; }
+  const leagues = [...new Set(contacts.filter(c => !country || c.country === country).map(c => c.league).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  document.getElementById('or-f-league').innerHTML = `<option value="">${dt('All leagues', 'Todas as ligas')}</option>` + leagues.map(l => `<option>${escHtml(l)}</option>`).join('');
+}
+function orFilterMatches() {
+  const country = document.getElementById('or-f-country').value;
+  const league  = document.getElementById('or-f-league').value;
+  const role    = ctNorm(document.getElementById('or-f-role').value);
+  const text    = ctNorm(document.getElementById('or-f-text').value);
+  if (!country && !league && !role && !text) return null;     // nothing chosen yet
+  return contacts.filter(c => (!country || c.country === country) && (!league || c.league === league) &&
+      (!role || ctNorm(c.role).includes(role)) && (!text || ctNorm(c.name + ' ' + c.club).includes(text)))
+    .sort((a, b) => (a.club || '').localeCompare(b.club || '') || (a.name || '').localeCompare(b.name || ''));
+}
+function orFilterRender() {
+  const list = orFilterMatches();
+  const box = document.getElementById('or-f-results');
   const have = new Set(_orPendingContacts.map(x => x.contactId || x.id));
-  const found = contacts.filter(c => (!country || c.country === country) && (!role || ctNorm(c.role).includes(role)) && !have.has(c.id));
-  if (!found.length) { alert(dt('Nobody new matches.', 'Ninguém novo corresponde.')); return; }
-  if (found.length > 30 && !confirm(dt(`Add ${found.length} contacts to this campaign?`, `Adicionar ${found.length} contatos a esta campanha?`))) return;
-  found.forEach(c => _orPendingContacts.push({ id: c.id, contactId: c.id, name: c.name, org: c.club || c.role || '', done: false }));
+  if (!list) {
+    box.innerHTML = `<div style="padding:14px;font-size:12px;color:#94a3b8;text-align:center">${dt('Choose a country or league (or type a role / name) to see contacts.', 'Escolha um país ou liga (ou digite um cargo / nome) para ver os contatos.')}</div>`;
+    document.getElementById('or-f-count').textContent = '';
+    document.getElementById('or-f-all').checked = false;
+    orFilterButton(); return;
+  }
+  const shown = list.slice(0, 400);
+  box.innerHTML = shown.length ? shown.map(c => {
+    const added = have.has(c.id);
+    return `<label style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid #f1f5f9;font-size:12px;cursor:${added ? 'default' : 'pointer'};text-transform:none;letter-spacing:normal;font-weight:400;margin:0;${added ? 'opacity:.5' : ''}">
+      <input type="checkbox" ${added ? 'disabled checked' : (_orSel.has(c.id) ? 'checked' : '')} onchange="this.checked?_orSel.add('${c.id}'):_orSel.delete('${c.id}');orFilterButton()">
+      <span style="flex:1;min-width:0"><strong>${escHtml(c.name)}</strong>${c.role ? ' · <span style="color:#64748b">' + escHtml(c.role) + '</span>' : ''}</span>
+      <span style="color:#475569;white-space:nowrap">${escHtml(c.club || '')}</span>
+      ${added ? `<span style="font-size:10px;color:#16a34a;font-weight:700">✓ ${dt('in campaign', 'na campanha')}</span>` : ''}
+    </label>`; }).join('') + (list.length > shown.length ? `<div style="padding:8px;font-size:11px;color:#94a3b8;text-align:center">${dt(`Showing 400 of ${list.length} — narrow the filter to see the rest`, `Mostrando 400 de ${list.length} — refine o filtro para ver o resto`)}</div>` : '')
+    : `<div style="padding:14px;font-size:12px;color:#94a3b8;text-align:center">${dt('No contacts match.', 'Nenhum contato encontrado.')}</div>`;
+  document.getElementById('or-f-count').textContent = dt(`Select all (${list.length})`, `Selecionar todos (${list.length})`);
+  const selectable = list.filter(c => !have.has(c.id));
+  document.getElementById('or-f-all').checked = selectable.length > 0 && selectable.every(c => _orSel.has(c.id));
+  orFilterButton();
+}
+function orFilterButton() {
+  const btn = document.getElementById('or-f-add');
+  btn.textContent = dt(`Add selected (${_orSel.size})`, `Adicionar selecionados (${_orSel.size})`);
+  btn.disabled = !_orSel.size; btn.style.opacity = _orSel.size ? 1 : .45;
+}
+function orFilterToggleAll(on) {
+  const have = new Set(_orPendingContacts.map(x => x.contactId || x.id));
+  (orFilterMatches() || []).forEach(c => { if (have.has(c.id)) return; on ? _orSel.add(c.id) : _orSel.delete(c.id); });
+  orFilterRender();
+}
+function orAddSelected() {
+  if (!_orSel.size) return;
+  const have = new Set(_orPendingContacts.map(x => x.contactId || x.id));
+  contacts.filter(c => _orSel.has(c.id) && !have.has(c.id))
+    .forEach(c => _orPendingContacts.push({ id: c.id, contactId: c.id, name: c.name, org: c.club || c.role || '', done: false }));
+  _orSel.clear();
   orRenderContactList();
+  orFilterRender();
 }
 // Brazil Map club panel: contacts who work at this club
 function ctForClub(names) {
@@ -8152,7 +8278,7 @@ function switchMainView(view) {
   if (view === 'pedidos')   { renderPedidos(); }
   if (view === 'player-db') { renderPlayerDb(); }
   if (view === 'jogadores') { renderJogadores(); }
-  if (view === 'contacts') { renderContactsView(); }
+  if (view === 'contacts') { renderContactsView(); ctTmPoll(); }
   if (view === 'performance') { perfInit(); } else { perfStopPolling(); }
   history.replaceState(null,'', view === 'pedidos' ? '?view=pedidos' : '/');
 }
