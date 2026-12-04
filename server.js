@@ -1310,7 +1310,9 @@ function parseTmProfile(html) {
 
   // ── og:title: "Joao Cruz - Central Midfield - Athletico-PR | Transfermarkt"
   const rawOgTitle = get([/<meta property="og:title"\s+content="([^"]+)"/]);
-  const ogParts    = rawOgTitle ? rawOgTitle.split(/\s*[-–|]\s*/) : [];
+  // TM's newer titles look like "Name - Player profile 25/26 | Transfermarkt" — drop those generic parts
+  // so they are never mistaken for a position or a club.
+  const ogParts    = rawOgTitle ? rawOgTitle.split(/\s*[-–|]\s*/).filter(x => x && !/^(player profile|spielerprofil|perfil|profil|transfermarkt)/i.test(x)) : [];
 
   // Name
   const name = ogParts[0]?.trim() || get([
@@ -1602,7 +1604,7 @@ app.post('/api/tm/perf', express.json(), async (req, res) => {
   if (!url.includes('/leistungsdaten/'))
     return res.status(400).json({ error: 'URL must be a Transfermarkt leistungsdaten page.' });
   try {
-    const html = await fetchTmPagePython(url);
+    const html = await fetchTmPagePython(tmSimpleView(url));
     if (html.includes('cf-browser-verification') || html.includes('Checking your browser') || html.includes('Just a moment'))
       return res.status(503).json({ error: 'Transfermarkt is blocking the request. Try again in a few minutes.' });
     const players = parseTmPerf(html);
@@ -1611,6 +1613,10 @@ app.post('/api/tm/perf', express.json(), async (req, res) => {
     res.status(502).json({ error: 'Could not fetch performance page: ' + err.message });
   }
 });
+
+// TM leistungsdaten pages have a simple (/plus/0) and a detailed (/plus/1) view with different
+// columns. parseTmPerf reads the simple view, so always request that one.
+function tmSimpleView(url) { return String(url || '').replace(/\/plus\/1(?=[\/?#]|$)/, '/plus/0'); }
 
 function parseTmPerf(html) {
   // Page structure (leistungsdaten):
@@ -4245,7 +4251,9 @@ app.delete('/api/squad-analyses/:id/clubs/:clubId', (req, res) => {
 });
 
 // Refresh TM perf stats for a club (re-scrape leistungsdaten)
-app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-perf', async (req, res) => {
+app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-perf', (req, res) => sqanRefreshPerfHandler(req, res));
+// Also called by the weekly refresh engine with a cached/paced fetcher
+async function sqanRefreshPerfHandler(req, res, fetchHtml = fetchTmPagePython) {
   const list = readData('squad-analyses');
   const idx = list.findIndex(x => x.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Analysis not found' });
@@ -4266,7 +4274,7 @@ app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-perf', async (req, res) 
     // Fetch all competitions sequentially
     const allCompData = [];
     for (const comp of comps) {
-      const html = await fetchTmPagePython(comp.url);
+      const html = await fetchHtml(tmSimpleView(comp.url));
       if (html.includes('cf-browser-verification') || html.includes('Just a moment'))
         return res.status(503).json({ error: 'Transfermarkt blocked the request. Try again in a few minutes.' });
       const perfPlayers = parseTmPerf(html);
@@ -4316,10 +4324,11 @@ app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-perf', async (req, res) 
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
-});
+}
 
 // Refresh SofaScore ratings per competition
-app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-ss', async (req, res) => {
+app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-ss', (req, res) => sqanRefreshSsHandler(req, res));
+async function sqanRefreshSsHandler(req, res, fetchSs = fetchSofaScore) {
   const list = readData('squad-analyses');
   const idx = list.findIndex(x => x.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Analysis not found' });
@@ -4336,7 +4345,7 @@ app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-ss', async (req, res) =>
   for (const t of club.ssTournaments) {
     try {
       await _sleep(600 + Math.random() * 400);
-      const data = await fetchSofaScore(
+      const data = await fetchSs(
         `team/${club.ssTeamId}/unique-tournament/${t.tournamentId}/season/${t.seasonId}/players/statistics/rating`
       );
       const entries = data.players || data.topPlayers || [];
@@ -4379,7 +4388,7 @@ app.post('/api/squad-analyses/:id/clubs/:clubId/refresh-ss', async (req, res) =>
   list[idx].updatedAt = today();
   writeData('squad-analyses', list);
   res.json({ ok: true, updated, errors });
-});
+}
 
 // ── Squad Analyses ↔ Player Database sync ──────────────────────────────────────
 // Bidirectional: SA2 players → Player DB (create/fill blanks) and
@@ -4473,4 +4482,10 @@ app.post('/api/squad-analyses/:id/sync-player-db', express.json(), (req, res) =>
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────
+// ── Weekly refresh engine (see refresh.js) ──────────────────────────────────
+require('./refresh')(app, {
+  readData, writeData, fetchTmPagePython, parseTmProfile, parseTmPerf, tmSimpleView,
+  fetchSofaScore, sqanRefreshPerfHandler, sqanRefreshSsHandler, TM_BLOCK_SIGNALS: _TM_BLOCK_SIGNALS,
+});
+
 app.listen(PORT, () => console.log(`PDP Agency DB running on http://localhost:${PORT}`));

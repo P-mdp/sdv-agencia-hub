@@ -814,6 +814,7 @@
   <div style="flex:1;padding:8px 0">
     <div class="main-nav-section">Overview</div>
     <button class="main-nav-btn" id="btn-view-home" onclick="switchMainView('home')">🏠 Central</button>
+    <button class="main-nav-btn" id="btn-view-performance" onclick="switchMainView('performance')" data-i18n="nav.performance">📈 Performance</button>
     <div class="main-nav-sep"></div>
     <div class="main-nav-section">Agency</div>
     <button class="main-nav-btn" id="btn-view-jogadores" onclick="switchMainView('jogadores')" data-i18n="nav.jogadores">👤 Players</button>
@@ -1267,6 +1268,7 @@
         <div class="form-group full"><label>Staff (Format: Role | Name | TM Link — one per line)</label>
           <textarea id="bzc-staff-txt" rows="4" placeholder="Presidente | Mário Silva |&#10;Técnico | Artur Jorge |"></textarea>
         </div>
+        <div class="form-group full"><label>Transfermarkt club link <span style="font-weight:400;color:var(--muted)">(optional — squad &amp; stats refresh weekly)</span></label><input type="text" id="bzc-tmlink" placeholder="https://www.transfermarkt.com/botafogo-rio-de-janeiro/startseite/verein/537"></div>
         <div class="form-group full"><label>Notes</label><textarea id="bzc-notes" rows="3"></textarea></div>
       </div>
     </div>
@@ -1923,6 +1925,55 @@
       </tbody>
     </table>
     <div id="pdb-count" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     PERFORMANCE VIEW — weekly refresh controls + tracked players' numbers & trends
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="performance-view" style="display:none">
+  <div style="padding:20px 32px 0">
+    <!-- Refresh panel -->
+    <div style="background:white;border-radius:12px;box-shadow:0 1px 8px rgba(0,0,0,.08);padding:16px 20px;margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">
+          <div style="font-size:15px;font-weight:800;color:var(--navy)" id="perf-r-title">Weekly refresh</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px" id="perf-r-sub">Loading…</div>
+        </div>
+        <button class="btn btn-primary" id="perf-run-btn" onclick="perfStartRefresh(false)">🔄 Run refresh now</button>
+        <button class="btn" id="perf-force-btn" style="font-size:12px" onclick="perfStartRefresh(true)" title="Also re-fetch items refreshed in the last 3 days">Force full refresh</button>
+        <button class="btn btn-danger" id="perf-stop-btn" style="display:none" onclick="perfStopRefresh()">■ Stop</button>
+      </div>
+      <div id="perf-r-progress" style="display:none;margin-top:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="flex:1;background:#E2E8F0;border-radius:999px;height:10px;overflow:hidden">
+            <div id="perf-r-bar" style="height:100%;width:0%;background:var(--navy);border-radius:999px;transition:width .4s ease"></div>
+          </div>
+          <span id="perf-r-count" style="font-size:12px;font-weight:700;color:var(--navy);white-space:nowrap"></span>
+        </div>
+        <div id="perf-r-current" style="font-size:11px;color:var(--muted);margin-top:5px"></div>
+      </div>
+      <div id="perf-r-last" style="font-size:11px;color:var(--muted);margin-top:10px"></div>
+      <details id="perf-r-errors-wrap" style="display:none;margin-top:6px"><summary style="font-size:11px;color:#B91C1C;cursor:pointer" id="perf-r-errors-sum"></summary>
+        <div id="perf-r-errors" style="font-size:11px;color:var(--muted);margin-top:4px;max-height:160px;overflow:auto"></div></details>
+    </div>
+
+    <!-- Filters -->
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <input type="text" id="perf-search" placeholder="Search player, club, league…" oninput="renderPerformance()" style="flex:1;min-width:220px;padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none">
+      <select id="perf-group" onchange="renderPerformance()" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+        <option value="all">All tracked players</option>
+        <option value="jogadores">Players (Jogadores)</option>
+        <option value="player_db">Player Database</option>
+      </select>
+    </div>
+  </div>
+  <div style="padding:0 32px 24px;overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.08)">
+      <thead id="perf-thead"></thead>
+      <tbody id="perf-tbody"></tbody>
+    </table>
+    <div id="perf-count" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
   </div>
 </div>
 
@@ -3015,7 +3066,7 @@ const LANG = { current: localStorage.getItem('pdp-lang') || 'en' };
 const TRANSLATIONS = {
   en: {
     // Navigation
-    'nav.france':'France Map (removed)','nav.brazil':'Brazil Map','nav.pedidos':'Requests','nav.tc':'Transfer Center','nav.match':'Match Tracker','nav.playerdb':'Player Database','nav.jogadores':'👤 Players',
+    'nav.france':'France Map (removed)','nav.brazil':'Brazil Map','nav.pedidos':'Requests','nav.tc':'Transfer Center','nav.match':'Match Tracker','nav.playerdb':'Player Database','nav.jogadores':'👤 Players','nav.performance':'📈 Performance',
     'bz.col.player':'Player','bz.col.pos':'Pos.','bz.col.age':'Age','bz.col.height':'Height','bz.col.foot':'Foot','bz.col.contract':'Contract','bz.col.apps':'Apps','bz.col.mins':'Mins','bz.col.goals':'Goals','bz.col.mv':'MV',
     // Home
     'home.sub':'Football Player Management Platform',
@@ -3124,7 +3175,7 @@ const TRANSLATIONS = {
     'contact.save':'Save Contact','contact.name.required':'Please enter a name.',
   },
   pt: {
-    'nav.france':'Mapa França (removido)','nav.brazil':'Mapa Brasil','nav.pedidos':'Pedidos','nav.tc':'Analise de Transferencias','nav.match':'Jogos/Calendário','nav.playerdb':'Database Jogadores','nav.jogadores':'👤 Jogadores',
+    'nav.france':'Mapa França (removido)','nav.brazil':'Mapa Brasil','nav.pedidos':'Pedidos','nav.tc':'Analise de Transferencias','nav.match':'Jogos/Calendário','nav.playerdb':'Database Jogadores','nav.jogadores':'👤 Jogadores','nav.performance':'📈 Desempenho',
     'bz.col.player':'Jogador','bz.col.pos':'Pos.','bz.col.age':'Idade','bz.col.height':'Altura','bz.col.foot':'Pé','bz.col.contract':'Contrato','bz.col.apps':'Jogos','bz.col.mins':'Mins','bz.col.goals':'Goals','bz.col.mv':'MV',
     'home.sub':'Plataforma de Gestão de Jogadores',
     
@@ -3257,6 +3308,7 @@ function setLanguage(lang) {
   // Re-render dynamic content
   if (currentMainView === 'pedidos') renderPedidos();
   if (currentMainView === 'jogadores') renderJogadores();
+  if (currentMainView === 'performance') renderPerformance();
   if (currentMainView === 'player-db') renderPlayerDb();
   // Rebuild open char-pickers in current language
   const openPicker = document.getElementById('char-picker');
@@ -6203,6 +6255,213 @@ async function jogDelete() {
   }
 }
 
+// ══════════════════════════════════════════════════════════════════════════════
+// PERFORMANCE — weekly refresh controls + tracked players (Players + Player DB)
+// Data comes from the server's refresh engine (refresh.js): /api/refresh/*, /api/performance
+// ══════════════════════════════════════════════════════════════════════════════
+let _perfStatus = null, _perfPlayers = [], _perfPollTimer = null, _perfWasRunning = false;
+let _perfSort = { key: 'mins', dir: -1 };
+const _perfOpen = new Set();
+
+function perfInit() {
+  perfLoadStatus();
+  perfLoadPlayers();
+  perfStopPolling();
+  _perfPollTimer = setInterval(() => {
+    if (currentMainView !== 'performance') return perfStopPolling();
+    perfLoadStatus();
+  }, 5000);
+}
+function perfStopPolling() { if (_perfPollTimer) { clearInterval(_perfPollTimer); _perfPollTimer = null; } }
+
+async function perfLoadStatus() {
+  try {
+    _perfStatus = await api.get('/api/refresh/status');
+    const running = _perfStatus.status === 'running';
+    // Reload the table every ~30 s while running, and once when a run finishes
+    if ((_perfWasRunning && !running) || (running && _perfStatus.done && _perfStatus.done % 3 === 0)) perfLoadPlayers();
+    _perfWasRunning = running;
+    perfRenderStatus();
+  } catch (e) {
+    document.getElementById('perf-r-sub').textContent = 'Could not load refresh status: ' + e.message;
+  }
+}
+async function perfLoadPlayers() {
+  try { _perfPlayers = (await api.get('/api/performance')).players || []; renderPerformance(); }
+  catch (e) { document.getElementById('perf-tbody').innerHTML = `<tr><td style="padding:30px;color:#B91C1C">Could not load: ${escHtml(e.message)}</td></tr>`; }
+}
+
+function _perfAgo(iso) {
+  if (!iso) return '—';
+  const h = (Date.now() - new Date(iso).getTime()) / 3600000;
+  const pt = LANG.current === 'pt';
+  if (h < 1) return pt ? 'agora' : 'just now';
+  if (h < 24) return Math.round(h) + 'h';
+  return Math.round(h / 24) + (pt ? 'd atrás' : 'd ago');
+}
+function _perfDur(ms) { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}min` : `${m} min`; }
+function _perfMv(n) { if (n == null) return '—'; const a = Math.abs(n); return a >= 1e6 ? '€' + (n / 1e6).toFixed(2) + 'm' : '€' + Math.round(n / 1e3) + 'k'; }
+
+function perfRenderStatus() {
+  const st = _perfStatus; if (!st) return;
+  const pt = LANG.current === 'pt';
+  const running = st.status === 'running';
+  document.getElementById('perf-run-btn').style.display   = running ? 'none' : '';
+  document.getElementById('perf-force-btn').style.display = running ? 'none' : '';
+  document.getElementById('perf-stop-btn').style.display  = running ? '' : 'none';
+  document.getElementById('perf-r-progress').style.display = running ? '' : 'none';
+  document.getElementById('perf-r-title').textContent = pt ? 'Atualização semanal' : 'Weekly refresh';
+
+  const auto = (pt ? 'Automática toda segunda às 03:00 · próxima: ' : 'Runs automatically every Monday 03:00 · next: ') + (st.nextAutoRun || '—');
+  if (running) {
+    const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    const elapsed = Date.now() - new Date(st.startedAt).getTime();
+    const eta = st.done ? elapsed / st.done * (st.total - st.done) : null;
+    document.getElementById('perf-r-sub').textContent = (pt ? 'Em andamento — pode fechar o navegador, continua no servidor. ' : 'Running — you can close the browser, it continues on the server. ') + auto;
+    document.getElementById('perf-r-bar').style.width = pct + '%';
+    document.getElementById('perf-r-count').textContent = `${st.done} / ${st.total} (${pct}%)`;
+    document.getElementById('perf-r-current').textContent =
+      `${st.phase || ''}${st.current ? ' · ' + st.current : ''} · ${pt ? 'decorrido' : 'elapsed'} ${_perfDur(elapsed)}` +
+      (eta != null ? ` · ${pt ? 'restante ≈' : 'about'} ${_perfDur(eta)}${pt ? '' : ' left'}` : '') +
+      ` · ${st.counts.requests || 0} ${pt ? 'requisições' : 'requests'}`;
+  } else {
+    const plan = st.plan || {};
+    document.getElementById('perf-r-sub').textContent = plan.toDo
+      ? (pt ? `${plan.toDo} itens para atualizar (≈ ${_perfDur(plan.estMinutes * 60000)}). ` : `${plan.toDo} item(s) due for refresh (≈ ${_perfDur(plan.estMinutes * 60000)}). `) + auto
+      : (pt ? 'Tudo atualizado nos últimos 3 dias. ' : 'Everything was refreshed in the last 3 days. ') + auto;
+  }
+  const r = (st.runs || [])[0];
+  document.getElementById('perf-r-last').innerHTML = r
+    ? `${pt ? 'Última execução' : 'Last run'}: <strong>${new Date(r.startedAt).toLocaleString()}</strong> (${escHtml(r.trigger)}) — ${escHtml(r.message || '')} · ` +
+      `${r.counts.players || 0} ${pt ? 'jogadores' : 'players'}, ${r.counts.clubs || 0} ${pt ? 'clubes' : 'clubs'}, ${r.counts.skipped || 0} ${pt ? 'pulados (recentes)' : 'skipped (recent)'}, ` +
+      `${_perfDur(new Date(r.finishedAt) - new Date(r.startedAt))}`
+    : (pt ? 'Nenhuma execução ainda.' : 'No runs yet.');
+  const errs = running ? st.errors : (r ? r.errors : []);
+  const wrap = document.getElementById('perf-r-errors-wrap');
+  wrap.style.display = errs && errs.length ? '' : 'none';
+  if (errs && errs.length) {
+    document.getElementById('perf-r-errors-sum').textContent = `${errs.length} ${pt ? 'problema(s)' : 'problem(s)'}`;
+    document.getElementById('perf-r-errors').innerHTML = errs.map(e => `<div>• ${escHtml(e.msg)}</div>`).join('');
+  }
+}
+
+async function perfStartRefresh(force) {
+  const pt = LANG.current === 'pt';
+  if (!force && _perfStatus && _perfStatus.plan && _perfStatus.plan.toDo === 0) {
+    alert(pt ? 'Tudo já foi atualizado nos últimos 3 dias. Use "Force full refresh" para atualizar de novo.' : 'Everything was already refreshed in the last 3 days. Use "Force full refresh" to fetch it all again.');
+    return;
+  }
+  if (force && !confirm(pt ? 'Atualizar TUDO de novo, incluindo itens atualizados nos últimos 3 dias? Pode levar horas.' : 'Re-fetch EVERYTHING, including items refreshed in the last 3 days? This can take hours.')) return;
+  try { await api.post('/api/refresh/start', { force }); }
+  catch (e) { alert(e.message); }
+  setTimeout(perfLoadStatus, 800);
+}
+async function perfStopRefresh() {
+  try { await api.post('/api/refresh/stop', {}); } catch (e) { alert(e.message); }
+  perfLoadStatus();
+}
+
+const PERF_COLS = [
+  { key: 'name',    en: 'Name',     pt: 'Nome',      align: 'left'   },
+  { key: 'club',    en: 'Club',     pt: 'Clube',     align: 'left'   },
+  { key: 'league',  en: 'League',   pt: 'Liga',      align: 'left'   },
+  { key: 'season',  en: 'Season',   pt: 'Temporada', align: 'center' },
+  { key: 'apps',    en: 'Games',    pt: 'Jogos',     align: 'center' },
+  { key: 'mins',    en: 'Minutes',  pt: 'Minutos',   align: 'center' },
+  { key: 'goals',   en: 'Goals',    pt: 'Gols',      align: 'center' },
+  { key: 'assists', en: 'Assists',  pt: 'Assist.',   align: 'center' },
+  { key: 'dMins',   en: 'Δ Min (wk)', pt: 'Δ Min (sem)', align: 'center' },
+  { key: 'mv',      en: 'MV-TM',    pt: 'MV-TM',     align: 'center' },
+  { key: 'dMv',     en: 'Δ MV',     pt: 'Δ MV',      align: 'center' },
+  { key: 'updated', en: 'Updated',  pt: 'Atualizado', align: 'center' },
+];
+function _perfVal(p, k) {
+  switch (k) {
+    case 'apps': case 'mins': case 'goals': case 'assists': return p.total ? p.total[k] : null;
+    case 'mv': { const h = p.history[p.history.length - 1]; return h ? h.mvNum : null; }
+    case 'updated': return p.updatedAt || '';
+    default: return p[k];
+  }
+}
+function perfSortBy(k) {
+  _perfSort = _perfSort.key === k ? { key: k, dir: -_perfSort.dir } : { key: k, dir: ['name','club','league'].includes(k) ? 1 : -1 };
+  renderPerformance();
+}
+function perfToggle(i) { _perfOpen.has(i) ? _perfOpen.delete(i) : _perfOpen.add(i); renderPerformance(); }
+
+function renderPerformance() {
+  const pt = LANG.current === 'pt';
+  const q = (document.getElementById('perf-search')?.value || '').toLowerCase();
+  const g = document.getElementById('perf-group')?.value || 'all';
+  let list = _perfPlayers.filter(p => (g === 'all' || p.groups.includes(g)) &&
+    (!q || [p.name, p.club, p.league, p.position].join(' ').toLowerCase().includes(q)));
+  const { key, dir } = _perfSort;
+  list.sort((a, b) => {
+    const va = _perfVal(a, key), vb = _perfVal(b, key);
+    if (va == null || va === '') return 1;
+    if (vb == null || vb === '') return -1;
+    return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * dir;
+  });
+
+  document.getElementById('perf-thead').innerHTML = `<tr style="background:var(--navy);color:white">` + PERF_COLS.map(c =>
+    `<th onclick="perfSortBy('${c.key}')" style="cursor:pointer;text-align:${c.align};padding:10px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap">${pt ? c.pt : c.en}${key === c.key ? (dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('') + '</tr>';
+
+  const tbody = document.getElementById('perf-tbody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="${PERF_COLS.length}" style="padding:40px;text-align:center;color:var(--muted);font-style:italic">${
+      _perfPlayers.length ? (pt ? 'Nenhum jogador encontrado.' : 'No players match.') : (pt ? 'Adicione jogadores com link do TM em Jogadores ou Database e rode a atualização.' : 'Add players with a TM link in Players or Player Database, then run the refresh.')}</td></tr>`;
+    document.getElementById('perf-count').textContent = '';
+    return;
+  }
+  const dash = '<span style="color:var(--muted)">—</span>';
+  const delta = (v, fmt) => v == null ? dash : v === 0 ? '<span style="color:var(--muted)">0</span>'
+    : `<span style="font-weight:700;color:${v > 0 ? '#15803D' : '#B91C1C'}">${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}</span>`;
+  const idx = new Map(_perfPlayers.map((p, i) => [p, i]));
+
+  tbody.innerHTML = list.map((p, n) => {
+    const i = idx.get(p);
+    const t = p.total || {};
+    const bg = n % 2 === 0 ? '#fff' : '#F8FAFC';
+    const tags = p.groups.map(gr => `<span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:6px;margin-left:5px;background:${gr === 'jogadores' ? '#DBEAFE;color:#1E40AF' : '#F1F5F9;color:#475569'}">${gr === 'jogadores' ? (pt ? 'JOG' : 'PLY') : 'DB'}</span>`).join('');
+    const num = v => v == null ? dash : Number(v).toLocaleString('pt-BR');
+    let row = `<tr onclick="perfToggle(${i})" style="background:${bg};border-bottom:1px solid var(--border);cursor:pointer">
+      <td style="padding:9px 10px;font-weight:600;white-space:nowrap">${_perfOpen.has(i) ? '▾' : '▸'} ${escHtml(p.name || '—')}${tags}</td>
+      <td style="padding:9px 10px;color:var(--muted)">${escHtml(p.club || '—')}</td>
+      <td style="padding:9px 10px;color:var(--muted)">${escHtml(p.league || '—')}</td>
+      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${escHtml(p.season || '—')}</td>
+      <td style="padding:9px 10px;text-align:center">${num(t.apps)}</td>
+      <td style="padding:9px 10px;text-align:center;font-weight:600">${num(t.mins)}</td>
+      <td style="padding:9px 10px;text-align:center">${num(t.goals)}</td>
+      <td style="padding:9px 10px;text-align:center">${num(t.assists)}</td>
+      <td style="padding:9px 10px;text-align:center">${delta(p.dMins, v => v.toLocaleString('pt-BR'))}</td>
+      <td style="padding:9px 10px;text-align:center;color:var(--muted)">${escHtml(p.marketValue || '—')}</td>
+      <td style="padding:9px 10px;text-align:center">${delta(p.dMv, _perfMv)}</td>
+      <td style="padding:9px 10px;text-align:center;color:var(--muted);font-size:11px">${p.tmId ? _perfAgo(p.updatedAt) : `<span title="${pt ? 'Sem link do TM' : 'No TM link'}">${pt ? 'sem link TM' : 'no TM link'}</span>`}</td>
+    </tr>`;
+    if (_perfOpen.has(i)) {
+      const th = s => `<th style="text-align:left;padding:4px 8px;font-size:10px;color:var(--muted);text-transform:uppercase">${s}</th>`;
+      const td = s => `<td style="padding:4px 8px">${s}</td>`;
+      const isGk = (p.comps || []).some(c => c.conceded != null);
+      const comps = (p.comps || []).length
+        ? `<table style="border-collapse:collapse;font-size:12px"><tr>${th(pt ? 'Competição' : 'Competition')}${th(pt ? 'Jogos' : 'Games')}${th('Min')}${th(pt ? 'Gols' : 'Goals')}${th(pt ? 'Assist.' : 'Assists')}${isGk ? th(pt ? 'Gols sofr.' : 'Conceded') + th(pt ? 'Sem sofrer' : 'Clean sh.') : ''}</tr>` +
+          p.comps.map(c => `<tr>${td(escHtml(c.comp))}${td(num(c.apps))}${td(num(c.mins))}${td(num(c.goals))}${td(num(c.assists))}${isGk ? td(num(c.conceded)) + td(num(c.cleanSheets)) : ''}</tr>`).join('') + '</table>'
+        : `<span style="color:var(--muted);font-size:12px">${pt ? 'Sem dados por competição ainda.' : 'No per-competition data yet.'}</span>`;
+      const hist = (p.history || []).length
+        ? `<table style="border-collapse:collapse;font-size:12px"><tr>${th(pt ? 'Data' : 'Date')}${th(pt ? 'Clube' : 'Club')}${th(pt ? 'Jogos' : 'Games')}${th('Min')}${th(pt ? 'Gols' : 'Goals')}${th(pt ? 'Assist.' : 'Assists')}${th('MV')}</tr>` +
+          [...p.history].reverse().map(h => `<tr>${td(ptFmtDate(h.d))}${td(escHtml(h.club || '—'))}${td(num(h.apps))}${td(num(h.mins))}${td(num(h.goals))}${td(num(h.assists))}${td(escHtml(h.mv || '—'))}</tr>`).join('') + '</table>'
+        : `<span style="color:var(--muted);font-size:12px">${pt ? 'Sem histórico ainda.' : 'No history yet.'}</span>`;
+      row += `<tr style="background:#F8FAFC;border-bottom:1px solid var(--border)"><td colspan="${PERF_COLS.length}" style="padding:12px 18px">
+        <div style="display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start">
+          <div><div style="font-size:11px;font-weight:700;color:var(--navy);margin-bottom:6px">${pt ? 'Temporada atual por competição' : 'This season by competition'}</div>${comps}</div>
+          <div><div style="font-size:11px;font-weight:700;color:var(--navy);margin-bottom:6px">${pt ? 'Histórico semanal' : 'Weekly history'}</div>${hist}</div>
+          ${p.tmUrl ? `<a href="${escHtml(p.tmUrl)}" target="_blank" onclick="event.stopPropagation()" style="font-size:12px;color:var(--navy);font-weight:700">Transfermarkt ↗</a>` : ''}
+        </div></td></tr>`;
+    }
+    return row;
+  }).join('');
+  document.getElementById('perf-count').textContent = `${list.length} ${pt ? 'jogadores' : 'players'}`;
+}
+
 function openAddToDb() {
   _pdbEditingId = null;
   document.getElementById('pdb-modal-title').textContent = 'Add to Player Database';
@@ -7047,6 +7306,7 @@ function switchMainView(view) {
   const cdbEl    = document.getElementById('club-db-view');
   const sqanEl   = document.getElementById('squad-analyses-view');
   const jogEl    = document.getElementById('jogadores-view');
+  const perfEl   = document.getElementById('performance-view');
   // 'pedidos' now lives inside Transfer Center as the Requests tab
   const effectiveView = view === 'pedidos' ? 'transfer-center' : view;
   homeEl.style.display    = effectiveView === 'home'             ? 'flex' : 'none';
@@ -7058,6 +7318,7 @@ function switchMainView(view) {
   cdbEl.style.display     = effectiveView === 'club-db'          ? '' : 'none';
   sqanEl.style.display    = effectiveView === 'squad-analyses'   ? '' : 'none';
   jogEl.style.display     = effectiveView === 'jogadores'        ? '' : 'none';
+  perfEl.style.display    = effectiveView === 'performance'      ? '' : 'none';
   document.getElementById('btn-view-home').classList.toggle('active',             effectiveView === 'home');
   document.getElementById('btn-view-brazil').classList.toggle('active',           effectiveView === 'brazil');
   document.getElementById('btn-view-transfer-center').classList.toggle('active',  effectiveView === 'transfer-center');
@@ -7067,6 +7328,7 @@ function switchMainView(view) {
   document.getElementById('btn-view-club-db').classList.toggle('active',          effectiveView === 'club-db');
   document.getElementById('btn-view-squad-analyses').classList.toggle('active',   effectiveView === 'squad-analyses');
   document.getElementById('btn-view-jogadores').classList.toggle('active',        effectiveView === 'jogadores');
+  document.getElementById('btn-view-performance').classList.toggle('active',      effectiveView === 'performance');
   // If navigating to pedidos, open TC with the Requests tab active
   if (view === 'pedidos') {
     switchTcTab('requests');
@@ -7078,6 +7340,7 @@ function switchMainView(view) {
   if (view === 'pedidos')   { renderPedidos(); }
   if (view === 'player-db') { renderPlayerDb(); }
   if (view === 'jogadores') { renderJogadores(); }
+  if (view === 'performance') { perfInit(); } else { perfStopPolling(); }
   history.replaceState(null,'', view === 'pedidos' ? '?view=pedidos' : '/');
 }
 
@@ -8488,8 +8751,28 @@ function showBrazilClubDetail(id) {
         ${club.notes ? `<div style="background:#F8FAFC;border-radius:8px;padding:10px;margin-bottom:12px;font-size:12px;line-height:1.5">${escHtml(club.notes)}</div>` : ''}
         <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Staff</div>
         ${staffHTML()}
+        <div id="bz-club-squad-box" style="margin-top:14px"></div>
       </div>
     </div>`;
+  bzRenderRefreshedSquad(club);
+}
+
+// Squad + season stats for this club from the weekly refresh (needs a TM club link)
+async function bzRenderRefreshedSquad(club) {
+  const box = document.getElementById('bz-club-squad-box');
+  if (!box) return;
+  const m = String(club.tmLink || '').match(/\/verein\/(\d+)/);
+  const title = '<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Squad (weekly refresh)</div>';
+  if (!m) { box.innerHTML = title + '<p style="font-size:12px;color:var(--muted);font-style:italic">Add a Transfermarkt club link (Edit) to get the squad refreshed every week.</p>'; return; }
+  box.innerHTML = title + '<p style="font-size:12px;color:var(--muted)">Loading…</p>';
+  let data = null;
+  try { data = await api.get('/api/refresh/club/' + m[1]); } catch (e) {}
+  if (!data || !data.squad) { box.innerHTML = title + '<p style="font-size:12px;color:var(--muted);font-style:italic">Not refreshed yet — it will be included in the next weekly refresh.</p>'; return; }
+  const rows = [...data.squad].sort((a, b) => (parseInt(String(b.mins).replace(/\D/g, '')) || 0) - (parseInt(String(a.mins).replace(/\D/g, '')) || 0));
+  box.innerHTML = title + `<div style="font-size:10px;color:var(--muted);margin-bottom:4px">Updated ${new Date(data.updatedAt).toLocaleDateString()} · ${rows.length} players</div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="color:var(--muted);text-align:left"><th>Player</th><th style="text-align:center">Apps</th><th style="text-align:center">Goals</th><th style="text-align:right">Min</th></tr>` +
+    rows.map(p => `<tr style="border-top:1px solid var(--border-light)"><td style="padding:3px 0">${escHtml(p.name)}<div style="font-size:10px;color:var(--muted)">${escHtml(p.position || '')}${p.age ? ' · ' + escHtml(String(p.age)) : ''}</div></td>
+      <td style="text-align:center">${escHtml(String(p.apps ?? '—'))}</td><td style="text-align:center">${escHtml(String(p.goals ?? '—'))}</td><td style="text-align:right">${escHtml(String(p.mins ?? '—'))}</td></tr>`).join('') + '</table>';
 }
 
 function _resetBrazilBadgeUI() {
@@ -8516,7 +8799,7 @@ function openAddBrazilClub() {
   editingBrazilClubId = null;
   document.getElementById('brazil-club-modal-title').textContent = 'Add Club';
   document.getElementById('bzc-delete-btn').style.display = 'none';
-  ['bzc-name','bzc-shortname','bzc-city','bzc-state','bzc-color','bzc-staff-txt','bzc-notes','bzc-lat','bzc-lon'].forEach(id => {
+  ['bzc-name','bzc-shortname','bzc-city','bzc-state','bzc-color','bzc-staff-txt','bzc-notes','bzc-tmlink','bzc-lat','bzc-lon'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -8544,6 +8827,7 @@ function openEditBrazilClub(id) {
     return s;
   }).join('\n');
   document.getElementById('bzc-notes').value = club.notes || '';
+  document.getElementById('bzc-tmlink').value = club.tmLink || '';
   _resetBrazilBadgeUI();
   const bv = _badgeVer[id] || 0;
   const preview = document.getElementById('bzc-badge-preview');
@@ -8567,6 +8851,7 @@ async function saveBrazilClub() {
     lon:       lonVal !== '' ? parseFloat(lonVal) : null,
     staff:     parseStaffLines(document.getElementById('bzc-staff-txt').value),
     notes:     document.getElementById('bzc-notes').value.trim(),
+    tmLink:    document.getElementById('bzc-tmlink').value.trim(),
   };
   if (!body.name) { alert('Club name is required.'); return; }
   try {
